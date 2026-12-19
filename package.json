@@ -1,0 +1,14 @@
+{
+  "name": "bitchord-holy-quran-addon",
+  "version": "1.9.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test"
+  }
+}

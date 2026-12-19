@@ -1,0 +1,317 @@
+import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
+
+export const MANIFEST = {
+  id: 'com.holyquran.mp3quran',
+  name: 'Holy Quran - MP3Quran',
+  version: '1.9.1',
+  resources: ['search', 'stream'],
+  bitchordAuth: true,
+  settings: [
+    {
+      key: 'quality',
+      type: 'select',
+      label: 'Audio Quality',
+      options: ['original', 'mp3_64', 'opus_48'],
+      default: 'original'
+    }
+  ]
+};
+
+const MP3QURAN_API = 'https://api.mp3quran.net/v4';
+const MP3QURAN_ORIGIN = 'https://api.mp3quran.net';
+const catalogueCache = new Map();
+const authHosts = (process.env.BITCHORD_HOSTS || 'bitchord-quran.vercel.app')
+  .split(',')
+  .map((host) => host.trim().toLowerCase())
+  .filter(Boolean);
+const bitchord = createBitChordAuth({ hosts: authHosts });
+const authMode = (process.env.BITCHORD_AUTH_MODE || 'enforce').toLowerCase();
+
+function json(value, status = 200, headers = {}) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+      ...headers
+    }
+  });
+}
+
+function allowedApiUrl(url) {
+  const parsed = new URL(url);
+  return parsed.protocol === 'https:' && parsed.origin === MP3QURAN_ORIGIN;
+}
+
+async function fetchMp3Quran(path, locale = 'ar', env = process.env) {
+  const supportsLocale = /^\/(?:surahs|recitations)(?:\?.*)?$/.test(path);
+  const separator = path.includes('?') ? '&' : '?';
+  const url = supportsLocale
+    ? `${MP3QURAN_API}${path}${separator}locale=${encodeURIComponent(locale)}`
+    : `${MP3QURAN_API}${path}`;
+  if (!allowedApiUrl(url)) throw new Error('MP3Quran egress is not allowlisted');
+
+  const cacheKey = url;
+  const cached = catalogueCache.get(cacheKey);
+  const headers = { accept: 'application/json' };
+  if (cached?.etag) headers['if-none-match'] = cached.etag;
+
+  let response;
+  try {
+    response = await fetch(url, { headers });
+  } catch (error) {
+    if (cached) return cached.value;
+    throw error;
+  }
+
+  if (response.status === 304 && cached) return cached.value;
+  if (response.status === 429 || response.status === 503) {
+    const retryAfter = response.headers.get('retry-after');
+    const error = new Error(`MP3Quran API returned ${response.status}`);
+    error.status = response.status;
+    error.retryAfter = retryAfter;
+    throw error;
+  }
+  if (!response.ok) throw new Error(`MP3Quran API returned ${response.status}`);
+
+  const value = await response.json();
+  const etag = response.headers.get('etag');
+  catalogueCache.set(cacheKey, {
+    value,
+    etag,
+    expiresAt: Date.now() + 15 * 60 * 1000
+  });
+  return value;
+}
+
+async function fetchCatalogue(locale = 'ar', env = process.env) {
+  try {
+    return await fetchMp3Quran('/surahs', locale, env);
+  } catch (error) {
+    if (locale !== 'en') return fetchMp3Quran('/surahs', 'en', env);
+    throw error;
+  }
+}
+
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىي]/g, 'ي')
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
+    .trim();
+}
+
+function riwayahLabel(recitation) {
+  const names = (recitation.riwayahs || []).map((item) => item.name).filter(Boolean);
+  if (names.length) return names.join('، ');
+  return recitation.qiraahs?.[0] || 'غير محدد';
+}
+
+function albumLabel(recitation) {
+  const riwayah = riwayahLabel(recitation);
+  const style = recitation.style ? String(recitation.style) : '';
+  return [riwayah, style].filter(Boolean).join(' — ');
+}
+
+function decodeCursor(cursor) {
+  try {
+    const decoded = Buffer.from(cursor, 'base64url').toString('utf8');
+    const value = Number(decoded);
+    return Number.isInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function encodeCursor(offset) {
+  return Buffer.from(String(offset), 'utf8').toString('base64url');
+}
+
+function matchesQuery(recitation, surah, query) {
+  if (!query) return true;
+  const q = normalizeText(query);
+  const haystacks = [
+    recitation.reciter?.name,
+    recitation.reciter?.code,
+    recitation.code,
+    recitation.style,
+    surah?.name,
+    surah?.code,
+    ...((recitation.riwayahs || []).flatMap((item) => [item.name, item.code, item.qiraah]))
+  ];
+  return haystacks.some((value) => normalizeText(value).includes(q));
+}
+
+function parseTrackId(id) {
+  const decoded = decodeURIComponent(String(id));
+  const match = /^(.*):([0-9]{1,3})$/.exec(decoded);
+  if (!match) return null;
+  const surah = Number(match[2]);
+  if (surah < 1 || surah > 114) return null;
+  return { code: match[1], surah };
+}
+
+async function search(request, env) {
+  const url = new URL(request.url);
+  const locale = url.searchParams.get('locale') === 'en' ? 'en' : 'ar';
+  const query = (url.searchParams.get('q') || '').trim();
+  const quality = url.searchParams.get('quality') || 'original';
+  const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') || 50) || 50));
+  const all = url.searchParams.get('all') === 'true';
+  const cursor = url.searchParams.get('cursor') || '';
+  const offset = decodeCursor(cursor);
+
+  let surahsDocument;
+  let recitationsDocument;
+  try {
+    surahsDocument = await fetchCatalogue(locale, env);
+  } catch (error) {
+    if (locale !== 'en') surahsDocument = await fetchMp3Quran('/surahs', 'en', env);
+    else throw error;
+  }
+  try {
+    recitationsDocument = await fetchMp3Quran('/recitations', locale, env);
+  } catch (error) {
+    if (locale !== 'en') recitationsDocument = await fetchMp3Quran('/recitations', 'en', env);
+    else throw error;
+  }
+
+  const surahs = Array.isArray(surahsDocument?.data) ? surahsDocument.data : [];
+  const surahByNumber = new Map(surahs.map((surah) => [surah.number, surah]));
+  const recitations = Array.isArray(recitationsDocument?.data) ? recitationsDocument.data : [];
+  const tracks = [];
+
+  for (const recitation of recitations) {
+    const coverage = recitation.coverage?.surahs || [];
+    if (!coverage.length) continue;
+    for (const surahNumber of coverage) {
+      const surah = surahByNumber.get(surahNumber);
+      if (!matchesQuery(recitation, surah, query)) continue;
+      tracks.push({
+        id: `${recitation.code}:${surahNumber}`,
+        title: surah?.name || `Surah ${surahNumber}`,
+        artist: recitation.reciter?.name || recitation.code,
+        album: albumLabel(recitation),
+        duration: 0,
+        format: 'mp3',
+        audioQuality: quality
+      });
+    }
+  }
+
+  const page = all ? tracks : tracks.slice(offset, offset + limit);
+  const nextOffset = offset + page.length;
+  const links = !all && nextOffset < tracks.length
+    ? { next: `${url.pathname}?q=${encodeURIComponent(query)}&locale=${locale}&limit=${limit}&quality=${encodeURIComponent(quality)}&cursor=${encodeCursor(nextOffset)}` }
+    : {};
+
+  return json({ tracks: page, ...(Object.keys(links).length ? { links } : {}) });
+}
+
+function tierUrl(files, tier) {
+  const entry = files?.[tier];
+  if (typeof entry === 'string') return entry;
+  if (entry && typeof entry.url === 'string') return entry.url;
+  return null;
+}
+
+async function stream(request, env) {
+  const url = new URL(request.url);
+  const encodedId = url.pathname.slice(url.pathname.indexOf('/stream/') + '/stream/'.length);
+  const parsed = parseTrackId(encodedId);
+  if (!parsed) return json({ error: 'invalid_track_id' }, 404);
+
+  const preferred = url.searchParams.get('quality');
+  const manifestQuality = preferred || 'original';
+  const tiers = manifestQuality === 'mp3_64'
+    ? ['mp3_64', 'opus_48', 'original']
+    : manifestQuality === 'opus_48'
+      ? ['opus_48', 'mp3_64', 'original']
+      : ['original', 'mp3_64', 'opus_48'];
+
+  const upstreamPath = `/recitations/${parsed.code}/surahs/${parsed.surah}`;
+  let document;
+  try {
+    document = await fetchMp3Quran(upstreamPath, 'ar', env);
+  } catch (error) {
+    if (error.status === 429 || error.status === 503) {
+      return json(
+        { error: 'upstream_unavailable', message: 'MP3Quran is temporarily unavailable' },
+        error.status,
+        error.retryAfter ? { 'retry-after': error.retryAfter } : {}
+      );
+    }
+    throw error;
+  }
+
+  const data = document?.data;
+  if (!data?.files) return json({ error: 'not_found' }, 404);
+
+  let selectedTier = null;
+  let audioUrl = null;
+  for (const tier of tiers) {
+    const candidate = tierUrl(data.files, tier);
+    if (candidate) {
+      selectedTier = tier;
+      audioUrl = candidate;
+      break;
+    }
+  }
+  if (!audioUrl) return json({ error: 'not_found' }, 404);
+
+  const entry = data.files[selectedTier];
+  const bitrate = typeof entry === 'object' && Number.isFinite(entry.bitrate_kbps)
+    ? entry.bitrate_kbps
+    : selectedTier === 'opus_48' ? 48 : selectedTier === 'mp3_64' ? 64 : null;
+  const format = selectedTier === 'opus_48' ? 'opus' : 'mp3';
+  const container = selectedTier === 'opus_48' ? 'ogg' : 'mp3';
+
+  return json({
+    url: audioUrl,
+    format,
+    quality: selectedTier,
+    codec: selectedTier === 'opus_48' ? 'opus' : 'mp3',
+    container,
+    manifest: 'none',
+    encrypted: false,
+    bitrate: bitrate ?? 0
+  });
+}
+
+export async function handleRequest(request, env = process.env) {
+  const url = new URL(request.url);
+  if (url.pathname.endsWith('/manifest.json')) {
+    return json(MANIFEST);
+  }
+
+  let denied = null;
+  if (authMode === 'enforce') {
+    denied = await bitchord.guard(request);
+  } else {
+    const result = await bitchord.verifyRequest(request);
+    if (!result.ok) console.warn('bitchord-auth would refuse:', result.error);
+  }
+  if (denied) return denied;
+
+  if (url.pathname === '/search') {
+    try {
+      return await search(request, env);
+    } catch (error) {
+      if (error.status === 429 || error.status === 503) {
+        return json(
+          { error: 'upstream_unavailable', message: 'MP3Quran is temporarily unavailable' },
+          error.status,
+          error.retryAfter ? { 'retry-after': error.retryAfter } : {}
+        );
+      }
+      console.error(error);
+      return json({ error: 'upstream_error' }, 502);
+    }
+  }
+
+  if (url.pathname.startsWith('/stream/')) return stream(request, env);
+  return json({ error: 'not_found' }, 404);
+}
