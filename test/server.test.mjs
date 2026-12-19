@@ -26,6 +26,9 @@ test('landing page provides English translations for every major section', async
     'One library, many recitations',
     'Audio quality and stream links',
     'Compatibility',
+    'Official BitChord for PC',
+    'Passed official BitChord verification',
+    'Unverified browsers or clients',
     'Frequently asked questions',
     'Does the site collect personal data?',
     'Made by'

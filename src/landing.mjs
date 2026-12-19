@@ -437,9 +437,10 @@ export function landingHtml() {
             <thead><tr><th id="clientHead" scope="col" data-i18n="clientHead">العميل</th><th id="resultHead" scope="col" data-i18n="resultHead">النتيجة</th><th id="reasonHead" scope="col" data-i18n="reasonHead">السبب</th></tr></thead>
             <tbody>
               <tr><td data-i18n="clientOfficial">BitChord Android الرسمي</td><td class="allowed" id="officialResult" data-i18n="officialResult">مسموح</td><td id="officialReason" data-i18n="officialReason">Hardware-backed proof صالح</td></tr>
+              <tr><td data-i18n="clientPc">BitChord PC الرسمي</td><td class="allowed">مسموح</td><td data-i18n="pcReason">تحقق BitChord الرسمي صالح</td></tr>
               <tr><td data-i18n="clientScripts">Forks / Scripts / curl</td><td class="blocked">401</td><td data-i18n="scriptsReason">لا توجد توقيع ومنصة أصلية صالحة</td></tr>
               <tr><td data-i18n="clientRooted">Rooted / Unlocked Bootloader</td><td class="blocked" id="rootResult" data-i18n="rootResult">مرفوض من auth service</td><td data-i18n="rootReason">OS غير موثّق أو bootloader غير مقفل</td></tr>
-              <tr><td data-i18n="clientDesktop">Desktop / Web</td><td class="blocked" id="desktopResult" data-i18n="desktopResult">محجوب عند enforce</td><td data-i18n="desktopReason">لا يمكن إثبات حمل جهاز Android أصلي</td></tr>
+              <tr><td data-i18n="clientDesktop">متصفحات أو عملاء غير رسميين</td><td class="blocked" id="desktopResult" data-i18n="desktopResult">محجوب عند فرض التحقق</td><td data-i18n="desktopReason">لا يقدّم العميل إثبات BitChord صالحًا</td></tr>
             </tbody>
           </table>
         </div>
@@ -511,11 +512,12 @@ export function landingHtml() {
         clientHead:'العميل', resultHead:'النتيجة', reasonHead:'التفاصيل',
         clientOfficial:'تطبيق BitChord الرسمي على Android', officialResult:'مسموح',
         officialReason:'إثبات موثوق ومدعوم من الجهاز',
+        clientPc:'تطبيق BitChord الرسمي على الكمبيوتر', pcReason:'اجتاز تحقق BitChord الرسمي',
         clientScripts:'نسخ معدّلة / سكربتات / curl', scriptsReason:'لا يتوفر إثبات توقيع وعميل رسمي صالح',
         clientRooted:'جهاز بصلاحيات root أو bootloader مفتوح',
         rootResult:'مرفوض من خدمة التحقق', rootReason:'النظام غير موثّق أو bootloader غير مقفل',
-        clientDesktop:'أجهزة الكمبيوتر / الويب', desktopResult:'محجوب عند فرض التحقق',
-        desktopReason:'لا يمكن إثبات استخدام جهاز Android رسمي',
+        clientDesktop:'متصفحات أو عملاء غير رسميين', desktopResult:'محجوب عند فرض التحقق',
+        desktopReason:'لا يقدّم العميل إثبات BitChord صالحًا',
         faqTitle:'الأسئلة الشائعة',
         faq1:'لماذا تظهر رسالة Outdated addon؟',
         faq1Copy:'تأكد من أن ملف Manifest يعلن <code>bitchordAuth: true</code> وأنه متاح عبر الإنترنت.',
@@ -566,11 +568,12 @@ export function landingHtml() {
         clientHead:'Client', resultHead:'Result', reasonHead:'Details',
         clientOfficial:'Official BitChord for Android', officialResult:'Allowed',
         officialReason:'Valid hardware-backed proof',
+        clientPc:'Official BitChord for PC', pcReason:'Passed official BitChord verification',
         clientScripts:'Forks / scripts / curl', scriptsReason:'No valid signature or official client proof',
         clientRooted:'Rooted device / unlocked bootloader',
         rootResult:'Rejected by the auth service', rootReason:'The OS is not trusted or the bootloader is unlocked',
-        clientDesktop:'Desktop / web', desktopResult:'Blocked when enforcement is enabled',
-        desktopReason:'An official Android device cannot be verified',
+        clientDesktop:'Unverified browsers or clients', desktopResult:'Blocked when enforcement is enabled',
+        desktopReason:'The client does not provide valid BitChord proof',
         faqTitle:'Frequently asked questions',
         faq1:'Why does “Outdated addon” appear?',
         faq1Copy:'Make sure the manifest declares <code>bitchordAuth: true</code> and is publicly reachable.',
