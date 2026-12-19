@@ -3,7 +3,12 @@ import { handleRequest } from '../src/server.mjs';
 export default async function handler(req, res) {
   const protocol = req.headers['x-forwarded-proto'] || 'https';
   const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost';
-  const url = new URL(req.url || '/', `${protocol}://${host}`);
+  const originalUrl = req.headers['x-vercel-original-path']
+    || req.headers['x-original-uri']
+    || req.headers['x-forwarded-uri']
+    || req.url
+    || '/';
+  const url = new URL(originalUrl, `${protocol}://${host}`);
   const headers = new Headers();
 
   for (const [name, value] of Object.entries(req.headers)) {
