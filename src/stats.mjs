@@ -4,7 +4,6 @@ function memoryStore() {
   if (!globalThis[memoryKey]) {
     globalThis[memoryKey] = {
       manifestFetches: 0,
-      verifiedInstalls: new Set(),
       copyClicks: 0,
       manifestDedupe: new Map()
     };
@@ -90,27 +89,6 @@ export async function recordManifestFetch(request, env) {
   return true;
 }
 
-export async function recordVerifiedInstall(sub, env) {
-  if (!sub) return false;
-  const hash = await sha256(`verified-install:${sub}`);
-
-  if (redisConfigured(env)) {
-    try {
-      await redisCommand(env, ['SADD', 'tartil:verified-installs', hash]);
-      return true;
-    } catch (error) {
-      console.error(JSON.stringify({
-        event: 'stats_store_error',
-        operation: 'verifiedInstall',
-        message: error.message
-      }));
-    }
-  }
-
-  memoryStore().verifiedInstalls.add(hash);
-  return true;
-}
-
 export async function recordCopyClick(env) {
   if (redisConfigured(env)) {
     try {
@@ -131,14 +109,12 @@ export async function recordCopyClick(env) {
 export async function getStats(env) {
   if (redisConfigured(env)) {
     try {
-      const [manifestFetches, copyClicks, verifiedInstalls] = await Promise.all([
+      const [manifestFetches, copyClicks] = await Promise.all([
         redisCommand(env, ['HGET', 'tartil:stats', 'manifestFetches']),
-        redisCommand(env, ['HGET', 'tartil:stats', 'copyClicks']),
-        redisCommand(env, ['SCARD', 'tartil:verified-installs'])
+        redisCommand(env, ['HGET', 'tartil:stats', 'copyClicks'])
       ]);
       return {
         manifestFetches: Number(manifestFetches || 0),
-        verifiedInstalls: Number(verifiedInstalls || 0),
         copyClicks: Number(copyClicks || 0),
         store: 'redis'
       };
@@ -154,7 +130,6 @@ export async function getStats(env) {
   const memory = memoryStore();
   return {
     manifestFetches: memory.manifestFetches,
-    verifiedInstalls: memory.verifiedInstalls.size,
     copyClicks: memory.copyClicks,
     store: 'memory'
   };

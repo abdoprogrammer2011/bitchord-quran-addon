@@ -29,7 +29,6 @@ export function landingHtml() {
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      min-width: 320px;
       background:
         radial-gradient(circle at 82% 10%, rgba(22,163,74,.10), transparent 28rem),
         radial-gradient(circle at 12% 46%, rgba(212,168,83,.06), transparent 24rem),
@@ -76,6 +75,7 @@ export function landingHtml() {
       min-height:620px; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);
       align-items:center; gap:48px; padding-block:72px;
     }
+    .hero > * { min-width:0; }
     .eyebrow {
       display:inline-flex; align-items:center; gap:8px; min-height:32px;
       padding:5px 10px; border-radius:999px; border:1px solid rgba(34,197,94,.24);
@@ -118,7 +118,7 @@ export function landingHtml() {
       font-size:.72rem;
     }
     .status-panel {
-      position:relative; border:1px solid var(--border); border-radius:24px;
+      position:relative; min-width:0; border:1px solid var(--border); border-radius:24px;
       background:linear-gradient(145deg, rgba(17,24,39,.92), rgba(11,16,32,.82));
       box-shadow:0 24px 80px rgba(0,0,0,.22); overflow:hidden;
     }
@@ -131,11 +131,11 @@ export function landingHtml() {
       display:inline-flex; align-items:center; gap:8px; color:#86efac;
       font-size:.78rem;
     }
-    .metrics { display:grid; grid-template-columns:repeat(3,1fr); }
-    .metric { min-width:0; padding:22px 18px; border-inline-end:1px solid var(--border); }
+    .metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .metric { min-width:0; padding:18px 16px; border-inline-end:1px solid var(--border); }
     .metric:last-child { border-inline-end:0; }
     .metric-value { display:block; font-family:"Noto Naskh Arabic",serif; font-size:clamp(1.5rem,4vw,2.25rem); line-height:1; }
-    .metric-label { display:block; margin-top:10px; color:var(--muted); font-size:.76rem; }
+    .metric-label { display:block; margin-top:10px; color:var(--muted); font-size:.8rem; line-height:1.4; overflow-wrap:anywhere; }
     .manifest-status { padding:20px 22px 22px; }
     .status-row { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid rgba(148,163,184,.08); }
     .status-row:last-child { border:0; }
@@ -189,7 +189,7 @@ export function landingHtml() {
     .footer a { text-underline-offset:4px; }
     [dir="ltr"] .nav, [dir="ltr"] .footer-inner { direction:ltr; }
     @media (max-width:900px) {
-      .hero { grid-template-columns:1fr; padding-block:48px; min-height:auto; }
+      .hero { grid-template-columns:minmax(0,1fr); padding-block:48px; min-height:auto; }
       .status-panel { max-width:620px; width:100%; }
       .grid-3 { grid-template-columns:1fr 1fr; }
     }
@@ -203,13 +203,32 @@ export function landingHtml() {
       .manifest-url { font-size:.78rem; }
       .copy-button { min-width:46px; width:46px; }
       .copy-button span { display:none; }
-      .metrics { grid-template-columns:1fr; }
-      .metric { border-inline-end:0; border-bottom:1px solid var(--border); }
-      .metric:last-child { border-bottom:0; }
+      .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .metric { padding:16px 12px; }
       .grid-3, .grid-2, .quality-row { grid-template-columns:1fr; }
       .section { padding-block:48px; }
       .section-heading { align-items:flex-start; flex-direction:column; }
       .footer-inner { align-items:flex-start; flex-direction:column; }
+      .table-wrap { overflow:visible; border:0; border-radius:0; }
+      table { display:block; min-width:0; }
+      thead {
+        position:absolute; width:1px; height:1px; padding:0; overflow:hidden;
+        clip:rect(0,0,0,0); white-space:nowrap; border:0;
+      }
+      tbody { display:grid; gap:12px; }
+      tbody tr {
+        display:block; overflow:hidden; border:1px solid var(--border);
+        border-radius:14px; background:var(--surface);
+      }
+      tbody td {
+        display:flex; justify-content:space-between; align-items:flex-start;
+        gap:12px; padding:12px 14px; text-align:end;
+      }
+      tbody td::before {
+        content:attr(data-label); flex:0 0 36%; color:var(--muted);
+        font-size:.8rem; font-weight:500; text-align:start;
+      }
+      tbody tr:last-child td { border-bottom:0; }
     }
     @media (prefers-reduced-motion:no-preference) {
       .hero-copy, .status-panel { animation:enter .55s ease-out both; }
@@ -244,7 +263,7 @@ export function landingHtml() {
         <p class="hero-copy" id="heroCopy" data-i18n="heroCopy">رتّل الآن داخل BitChord. 114 سورة، قراءات وطرق رواية متعددة، وبث مباشر مع BitChord Addon Auth.</p>
         <div class="install-box">
           <code class="manifest-url" id="manifestUrl">https://bitchord-quran.vercel.app/manifest.json</code>
-          <button class="copy-button" id="copyManifest" type="button">
+          <button class="copy-button" id="copyManifest" type="button" aria-label="نسخ رابط الإضافة" data-i18n-aria="copyButtonAria">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
             <span id="copyText" data-i18n="copyButton">نسخ الرابط</span>
           </button>
@@ -265,8 +284,7 @@ export function landingHtml() {
           <span class="live-pill"><span id="liveText" data-i18n="live">مباشر</span></span>
         </div>
         <div class="metrics">
-          <div class="metric"><strong class="metric-value" id="manifestCount">—</strong><span class="metric-label" id="manifestLabel" data-i18n="manifestLabel">زيارات الـ Manifest</span></div>
-          <div class="metric"><strong class="metric-value" id="installCount">—</strong><span class="metric-label" id="installLabel" data-i18n="installLabel">تثبيتات موثّقة</span></div>
+          <div class="metric"><strong class="metric-value" id="manifestCount">—</strong><span class="metric-label" id="manifestLabel" data-i18n="manifestLabel">مرات جلب الـ Manifest</span></div>
           <div class="metric"><strong class="metric-value" id="copyCount">—</strong><span class="metric-label" id="copyLabel" data-i18n="copyLabel">مرات نسخ الرابط</span></div>
         </div>
         <div class="manifest-status">
@@ -325,7 +343,7 @@ export function landingHtml() {
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th id="clientHead" data-i18n="clientHead">العميل</th><th id="resultHead" data-i18n="resultHead">النتيجة</th><th id="reasonHead" data-i18n="reasonHead">السبب</th></tr></thead>
+            <thead><tr><th id="clientHead" scope="col" data-i18n="clientHead">العميل</th><th id="resultHead" scope="col" data-i18n="resultHead">النتيجة</th><th id="reasonHead" scope="col" data-i18n="reasonHead">السبب</th></tr></thead>
             <tbody>
               <tr><td data-i18n="clientOfficial">BitChord Android الرسمي</td><td class="allowed" id="officialResult" data-i18n="officialResult">مسموح</td><td id="officialReason" data-i18n="officialReason">Hardware-backed proof صالح</td></tr>
               <tr><td data-i18n="clientScripts">Forks / Scripts / curl</td><td class="blocked">401</td><td data-i18n="scriptsReason">لا توجد توقيع ومنصة أصلية صالحة</td></tr>
@@ -370,10 +388,10 @@ export function landingHtml() {
         navCompatibility:'التوافق', eyebrow:'الإضافة متاحة ومحمية',
         heroTitle:'القرآن الكريم<br>بصوت كلّ القراء',
         heroCopy:'استمع إلى تلاوات القرآن داخل BitChord. 114 سورة، وقراء وروايات متعددة، وبث مباشر مع حماية BitChord Addon Auth.',
-        copyButton:'نسخ الرابط', copied:'تم النسخ', copyFailed:'انسخ الرابط يدويًا',
+        copyButton:'نسخ الرابط', copyButtonAria:'نسخ رابط الإضافة', copied:'تم النسخ', copyFailed:'انسخ الرابط يدويًا',
         installSteps:'خطوات التثبيت', step1:'افتح الإعدادات', step2:'اختر المصادر', step3:'أضف إضافة والصق الرابط',
         statusPanel:'حالة الإضافة', statusTitle:'حالة ترتيل', live:'مباشر',
-        manifestLabel:'مرات جلب Manifest', installLabel:'عملاء موثّقون', copyLabel:'مرات نسخ الرابط',
+        manifestLabel:'مرات جلب الـ Manifest', copyLabel:'مرات نسخ الرابط',
         versionLabel:'الإصدار', authLabel:'BitChord Auth', sourceLabel:'مصدر التلاوات',
         authEnabled:'مفعّل', authDisabled:'غير مفعّل', statusUnavailable:'غير متاح', statusUnknown:'غير معروف',
         featuresTitle:'مكتبة واحدة، قراءات كثيرة',
@@ -411,10 +429,10 @@ export function landingHtml() {
         navCompatibility:'Compatibility', eyebrow:'Addon available and protected',
         heroTitle:'The Holy Quran<br>in the voices of many reciters',
         heroCopy:'Listen to Quran recitations in BitChord. Explore all 114 surahs, reciters and riwayahs, with direct streaming protected by BitChord Addon Auth.',
-        copyButton:'Copy URL', copied:'Copied', copyFailed:'Copy the URL manually',
+        copyButton:'Copy URL', copyButtonAria:'Copy addon URL', copied:'Copied', copyFailed:'Copy the URL manually',
         installSteps:'Installation steps', step1:'Open Settings', step2:'Choose Sources', step3:'Add an addon and paste the URL',
         statusPanel:'Addon status', statusTitle:'Tartil status', live:'Live',
-        manifestLabel:'Manifest fetches', installLabel:'Verified clients', copyLabel:'Copy clicks',
+        manifestLabel:'Manifest fetches', copyLabel:'Copy clicks',
         versionLabel:'Version', authLabel:'BitChord Auth', sourceLabel:'Recitation source',
         authEnabled:'Enabled', authDisabled:'Disabled', statusUnavailable:'Unavailable', statusUnknown:'Unknown',
         featuresTitle:'One library, many recitations',
@@ -465,9 +483,15 @@ export function landingHtml() {
       if (cachedStats) {
         const locale = document.documentElement.lang === 'ar' ? 'ar' : 'en';
         document.getElementById('manifestCount').textContent = cachedStats.manifestFetches.toLocaleString(locale);
-        document.getElementById('installCount').textContent = cachedStats.verifiedInstalls.toLocaleString(locale);
         document.getElementById('copyCount').textContent = cachedStats.copyClicks.toLocaleString(locale);
       }
+    }
+
+    function updateTableLabels() {
+      const headers = [...document.querySelectorAll('#compatibility thead th')];
+      document.querySelectorAll('#compatibility tbody td').forEach((cell) => {
+        cell.dataset.label = headers[cell.cellIndex]?.textContent || '';
+      });
     }
 
     function setLanguage(language) {
@@ -485,6 +509,7 @@ export function landingHtml() {
       document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
         element.setAttribute('aria-label', text[element.dataset.i18nAria]);
       });
+      updateTableLabels();
       const toggle = document.getElementById('langToggle');
       toggle.textContent = language === 'ar' ? 'EN' : 'AR';
       toggle.setAttribute('aria-label', text[language === 'ar' ? 'switchToEnglish' : 'switchToArabic']);
@@ -530,6 +555,7 @@ export function landingHtml() {
     document.getElementById('langToggle').addEventListener('click', () => {
       setLanguage(document.documentElement.lang === 'ar' ? 'en' : 'ar');
     });
+    updateTableLabels();
     loadStatus();
   </script>
 </body>

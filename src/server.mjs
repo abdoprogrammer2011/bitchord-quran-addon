@@ -3,8 +3,7 @@ import { landingHtml } from './landing.mjs';
 import {
   getStats,
   recordCopyClick,
-  recordManifestFetch,
-  recordVerifiedInstall
+  recordManifestFetch
 } from './stats.mjs';
 
 export const MANIFEST = {
@@ -627,9 +626,7 @@ export async function handleRequest(request, env = process.env) {
       {
         ...stats,
         privacy: {
-          verifiedInstalls: 'Unique hashed official BitChord Android install thumbprints',
-          ipAndUa: 'Never stored raw',
-          sub: 'Hashed; sub rotates and is never returned'
+          ipAndUa: 'Never stored raw'
         }
       },
       200,
@@ -662,8 +659,6 @@ export async function handleRequest(request, env = process.env) {
     if (!result.ok) {
       const r = bitchord.rejection(result);
       denied = new Response(r.body, { status: r.status, headers: r.headers });
-    } else {
-      await recordVerifiedInstall(result.claims?.sub, env);
     }
   } else {
     const result = await bitchord.verifyRequest(request);
@@ -674,7 +669,6 @@ export async function handleRequest(request, env = process.env) {
       path: url.pathname,
       code: result.error
     }));
-    else await recordVerifiedInstall(result.claims?.sub, env);
   }
   if (denied) {
     const resultHeader = denied.headers.get('www-authenticate') || '';

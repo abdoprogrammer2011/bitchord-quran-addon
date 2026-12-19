@@ -28,6 +28,7 @@ test('landing page provides English translations for every major section', async
   ]) {
     assert.ok(body.includes(phrase), `Missing English translation: ${phrase}`);
   }
+  assert.doesNotMatch(body, /verifiedInstalls|Verified clients|تثبيتات موثّقة|عملاء موثّقون/);
   assert.match(body, /setLanguage\(document\.documentElement\.lang === 'ar' \? 'en' : 'ar'\)/);
 });
 
@@ -37,8 +38,8 @@ test('stats endpoint is public and privacy-safe', async () => {
   assert.equal(response.headers.get('cache-control'), 'no-store');
   const body = await response.json();
   assert.equal(typeof body.manifestFetches, 'number');
-  assert.equal(typeof body.verifiedInstalls, 'number');
   assert.equal(typeof body.copyClicks, 'number');
+  assert.equal('verifiedInstalls' in body, false);
   assert.ok(body.privacy);
 });
 
