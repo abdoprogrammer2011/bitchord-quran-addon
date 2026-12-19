@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.6',
+  version: '1.9.7',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -171,9 +171,29 @@ const surahSearchAliases = new Map([
   [95, ['attin', 'tin', 'at tin', 'at-tin', 'التين']],
 ]);
 
+const reciterSearchAliases = new Map([
+  ['yasseral-dosari', 'yasser-dosari'],
+  ['yasseral dosari', 'yasser-dosari'],
+  ['yasser aldosari', 'yasser-dosari'],
+  ['yasser dosari', 'yasser-dosari'],
+  ['misharyalafasy', 'mishary-alafasy'],
+  ['mishary alafasy', 'mishary-alafasy'],
+  ['mahmoudhusary', 'mahmoud-husary'],
+  ['abdulbasitabdulsamad', 'abdulbasit-abdulsamad'],
+]);
+
 export function matchesQuery(recitation, surah, query) {
   if (!query) return true;
   const q = normalizeText(query);
+  const compactQuery = compactText(query);
+  for (const [alias, reciterCode] of reciterSearchAliases) {
+    const compactAlias = compactText(alias);
+    if (compactQuery.includes(compactAlias) &&
+        recitation.reciter?.code !== reciterCode &&
+        recitation.code !== reciterCode) {
+      return false;
+    }
+  }
   const stopWords = new Set([...queryStopWords].map(normalizeText));
   const meaningful = q.split(/\s+/).filter((token) =>
     token.length >= 2 && !stopWords.has(token)

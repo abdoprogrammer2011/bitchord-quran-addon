@@ -95,6 +95,21 @@ test('common Arabic name parts do not match unrelated reciters', () => {
   ), false);
 });
 
+test('Yasser Dosari alias excludes Ashri Omran', () => {
+  const yasser = {
+    reciter: { name: 'ياسر الدوسري', code: 'yasser-dosari' },
+    code: 'yasser-dosari/r1'
+  };
+  const ashri = {
+    reciter: { name: 'العشري عمران', code: 'ashri-omran' },
+    code: 'ashri-omran/r1'
+  };
+  const surah = { number: 3, name: 'آل عمران', code: 'aal_imran' };
+  const query = 'سورة ال عمران yasser al-dosari';
+  assert.equal(matchesQuery(yasser, surah, query), true);
+  assert.equal(matchesQuery(ashri, surah, query), false);
+});
+
 test('manifest is public and declares BitChord auth', async () => {
   process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/manifest.json'));
