@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.1',
+  version: '1.9.2',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
