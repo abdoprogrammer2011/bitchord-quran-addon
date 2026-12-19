@@ -43,6 +43,30 @@ test('compound Arabic reciter names match despite missing spaces', () => {
   ), false);
 });
 
+test('At-Tin English alias matches only At-Tin', () => {
+  const recitation = {
+    reciter: { name: 'Yasser Al-Dosari', code: 'yasser-dosari' },
+    code: 'yasser-dosari/r1',
+    style: 'murattal',
+    riwayahs: [{ name: 'Hafs an Asim', code: 'hafs_an_asim', qiraah: 'asim' }]
+  };
+  assert.equal(matchesQuery(
+    recitation,
+    { number: 95, name: 'At-Tin', code: 'tin' },
+    'attin'
+  ), true);
+  assert.equal(matchesQuery(
+    recitation,
+    { number: 95, name: 'At-Tin', code: 'tin' },
+    'attin yasser al dosari'
+  ), true);
+  assert.equal(matchesQuery(
+    recitation,
+    { number: 27, name: 'An-Naml', code: 'naml' },
+    'attin'
+  ), false);
+});
+
 test('Mishary combined surah and reciter query matches', () => {
   const recitation = {
     reciter: { name: 'مشاري العفاسي', code: 'mishary-alafasy' },

@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.5',
+  version: '1.9.6',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -167,6 +167,10 @@ function encodeCursor(offset) {
   return Buffer.from(String(offset), 'utf8').toString('base64url');
 }
 
+const surahSearchAliases = new Map([
+  [95, ['attin', 'tin', 'at tin', 'at-tin', 'التين']],
+]);
+
 export function matchesQuery(recitation, surah, query) {
   if (!query) return true;
   const q = normalizeText(query);
@@ -181,6 +185,7 @@ export function matchesQuery(recitation, surah, query) {
     recitation.style,
     surah?.name,
     surah?.code,
+    ...(surahSearchAliases.get(surah?.number) || []),
     ...((recitation.riwayahs || []).flatMap((item) => [item.name, item.code, item.qiraah]))
   ];
   if (haystacks.some((value) => normalizeText(value).includes(q))) return true;
@@ -191,7 +196,8 @@ export function matchesQuery(recitation, surah, query) {
   );
   const surahMatch = [
     surah?.name,
-    surah?.code
+    surah?.code,
+    ...(surahSearchAliases.get(surah?.number) || [])
   ].some((value) =>
     tokenMatches(normalizeText(q), value) ||
     meaningful.some((token) => tokenMatches(token, value))
@@ -209,6 +215,12 @@ export function matchesQuery(recitation, surah, query) {
     const extraTokens = meaningful.filter((token) => !surahTokens.includes(token));
     return surahMatch && (extraTokens.length === 0 || reciterMatch);
   }
+  const surahAliasMatch = (surahSearchAliases.get(surah?.number) || [])
+    .map(normalizeText)
+    .some((alias) => meaningful.includes(alias));
+  if (surahAliasMatch) return reciterMatch || meaningful.every((token) =>
+    (surahSearchAliases.get(surah?.number) || []).map(normalizeText).includes(token)
+  );
   if (surahMatch && reciterMatch) return true;
   if (surahMatch) return false;
   return reciterMatch;
@@ -259,7 +271,9 @@ async function search(request, env) {
         ['مشارى', 'مشاري'],
         ['الحصري', 'الحصري'],
         ['عبدالباسط', 'عبدالباسط'],
-        ['عبد الباسط', 'عبدالباسط']
+        ['عبد الباسط', 'عبدالباسط'],
+        ['yasser', 'yasser al dosari'],
+        ['dosari', 'yasser al dosari']
       ];
       for (const [needle, aliasQuery] of arabicAliases) {
         if (normalizeText(query).includes(normalizeText(needle)) &&
