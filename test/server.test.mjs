@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { handleRequest, MANIFEST, matchesQuery, parseTrackId, durationSecondsFromMs } from '../src/server.mjs';
 
 test('landing page is public and includes the installation URL', async () => {
@@ -19,6 +20,9 @@ test('landing page provides English translations for every major section', async
     'The Holy Quran',
     'Installation steps',
     'Manifest fetches',
+    'Service status',
+    'The three most recent addon releases.',
+    'Stronger BitChord protection',
     'One library, many recitations',
     'Audio quality and stream links',
     'Compatibility',
@@ -30,6 +34,35 @@ test('landing page provides English translations for every major section', async
   }
   assert.doesNotMatch(body, /verifiedInstalls|Verified clients|تثبيتات موثّقة|عملاء موثّقون/);
   assert.match(body, /setLanguage\(document\.documentElement\.lang === 'ar' \? 'en' : 'ar'\)/);
+  assert.equal([...body.matchAll(/class="update-card"/g)].length, 3);
+  assert.match(body, /v1\.10\.1/);
+  assert.match(body, /v1\.10\.0/);
+  assert.match(body, /v1\.9\.9/);
+});
+
+test('service status endpoint reports MP3Quran health and timing', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl;
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url);
+    return new Response(JSON.stringify({ data: { status: 'ok' } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    });
+  };
+  try {
+    const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/api/status'));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(requestedUrl, 'https://api.mp3quran.net/v4/health');
+    const body = await response.json();
+    assert.equal(body.mp3quran.status, 'operational');
+    assert.equal(typeof body.mp3quran.latencyMs, 'number');
+    assert.ok(Number.isFinite(Date.parse(body.checkedAt)));
+    assert.ok(Number.isFinite(Date.parse(body.mp3quran.checkedAt)));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('stats endpoint is public and privacy-safe', async () => {
@@ -185,10 +218,10 @@ test('Yasser Dosari alias excludes Ashri Omran', () => {
 });
 
 test('manifest is public and declares BitChord auth', async () => {
-  process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/manifest.json'));
   assert.equal(response.status, 200);
   const body = await response.json();
+  assert.equal(body.version, '1.10.1');
   assert.equal(body.bitchordAuth, true);
   assert.deepEqual(body.resources, MANIFEST.resources);
   assert.deepEqual(body.settings[0].options, [
@@ -199,7 +232,6 @@ test('manifest is public and declares BitChord auth', async () => {
 });
 
 test('search is rejected without BitChord headers', async () => {
-  process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/search?q=test'));
   assert.equal(response.status, 401);
   assert.match(response.headers.get('www-authenticate'), /^BitChord /);
@@ -208,7 +240,6 @@ test('search is rejected without BitChord headers', async () => {
 });
 
 test('stream is rejected without BitChord headers', async () => {
-  process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/stream/anything'));
   assert.equal(response.status, 401);
   assert.match(response.headers.get('www-authenticate'), /^BitChord /);
@@ -220,7 +251,6 @@ test('malformed track ids are rejected by the stream parser', () => {
 });
 
 test('forged credentials are rejected', async () => {
-  process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/search?q=test', {
     headers: {
       'x-bitchord-token': 'x.y.z',
@@ -228,4 +258,18 @@ test('forged credentials are rejected', async () => {
     }
   }));
   assert.equal(response.status, 401);
+});
+
+test('legacy log auth mode cannot bypass BitChord verification', () => {
+  const serverUrl = new URL('../src/server.mjs', import.meta.url).href;
+  const probe = `
+    import { handleRequest } from ${JSON.stringify(serverUrl)};
+    const response = await handleRequest(new Request('https://bitchord-quran.vercel.app/not-a-route'));
+    if (response.status !== 401) process.exitCode = 1;
+  `;
+  const result = spawnSync(process.execPath, ['--input-type=module', '--eval', probe], {
+    encoding: 'utf8',
+    env: { ...process.env, BITCHORD_AUTH_MODE: 'log' }
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });

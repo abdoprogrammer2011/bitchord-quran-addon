@@ -9,7 +9,7 @@ import {
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.10.0',
+  version: '1.10.1',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -31,12 +31,13 @@ const MP3QURAN_API = 'https://api.mp3quran.net/v4';
 const MP3QURAN_ORIGIN = 'https://api.mp3quran.net';
 const catalogueCache = new Map();
 const trackDurationCache = new Map();
+const SERVICE_STATUS_CACHE_MS = 30_000;
+let cachedMp3QuranStatus = null;
 const authHosts = (process.env.BITCHORD_HOSTS || 'bitchord-quran.vercel.app')
   .split(',')
   .map((host) => host.trim().toLowerCase())
   .filter(Boolean);
 const bitchord = createBitChordAuth({ hosts: authHosts });
-const authMode = (process.env.BITCHORD_AUTH_MODE || 'enforce').toLowerCase();
 
 function json(value, status = 200, headers = {}) {
   return new Response(JSON.stringify(value), {
@@ -62,6 +63,44 @@ function html(body) {
 function allowedApiUrl(url) {
   const parsed = new URL(url);
   return parsed.protocol === 'https:' && parsed.origin === MP3QURAN_ORIGIN;
+}
+
+async function getMp3QuranStatus() {
+  const now = Date.now();
+  if (cachedMp3QuranStatus && now - cachedMp3QuranStatus.checkedAtMs < SERVICE_STATUS_CACHE_MS) {
+    return cachedMp3QuranStatus.value;
+  }
+
+  const startedAt = Date.now();
+  let status = 'unavailable';
+  try {
+    const url = `${MP3QURAN_API}/health`;
+    if (!allowedApiUrl(url)) throw new Error('MP3Quran egress is not allowlisted');
+    const response = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(5000)
+    });
+    const body = await response.json();
+    if (response.ok && body?.data?.status === 'ok') {
+      status = 'operational';
+    } else if (response.ok || response.status === 429 || response.status >= 500) {
+      status = 'degraded';
+    }
+  } catch (error) {
+    console.warn(JSON.stringify({
+      event: 'service_health_check_failed',
+      service: 'mp3quran',
+      error: error.name || 'unknown'
+    }));
+  }
+
+  const value = {
+    status,
+    latencyMs: Date.now() - startedAt,
+    checkedAt: new Date().toISOString()
+  };
+  cachedMp3QuranStatus = { checkedAtMs: Date.now(), value };
+  return value;
 }
 
 async function fetchMp3Quran(path, locale = 'ar', env = process.env) {
@@ -634,6 +673,15 @@ export async function handleRequest(request, env = process.env) {
     );
   }
 
+  if (url.pathname === '/api/status' && request.method === 'GET') {
+    const mp3quran = await getMp3QuranStatus();
+    return json(
+      { checkedAt: mp3quran.checkedAt, mp3quran },
+      200,
+      { 'cache-control': 'no-store' }
+    );
+  }
+
   if (url.pathname === '/api/stats/copy' && request.method === 'POST') {
     await recordCopyClick(env);
     return json({ ok: true, copyClicks: (await getStats(env)).copyClicks }, 200, {
@@ -653,24 +701,13 @@ export async function handleRequest(request, env = process.env) {
     return response;
   }
 
-  let denied = null;
-  if (authMode === 'enforce') {
-    const result = await bitchord.verifyRequest(request);
-    if (!result.ok) {
-      const r = bitchord.rejection(result);
-      denied = new Response(r.body, { status: r.status, headers: r.headers });
-    }
-  } else {
-    const result = await bitchord.verifyRequest(request);
-    if (!result.ok) console.warn(JSON.stringify({
-      event: 'bitchord_auth',
-      requestId,
-      mode: authMode,
-      path: url.pathname,
-      code: result.error
-    }));
-  }
-  if (denied) {
+  const authResult = await bitchord.verifyRequest(request);
+  if (!authResult.ok) {
+    const rejection = bitchord.rejection(authResult);
+    const denied = new Response(rejection.body, {
+      status: rejection.status,
+      headers: rejection.headers
+    });
     const resultHeader = denied.headers.get('www-authenticate') || '';
     const codeMatch = /error="([^"]+)"/.exec(resultHeader);
     console.warn(JSON.stringify({

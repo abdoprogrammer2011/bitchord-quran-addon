@@ -168,6 +168,32 @@ export function landingHtml() {
     }
     .quality strong { display:block; direction:ltr; font-family:ui-monospace,monospace; color:#f5d58a; }
     .quality span { color:var(--muted); font-size:.85rem; }
+    .service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .service-card, .update-card {
+      min-width:0; border:1px solid var(--border); border-radius:16px;
+      background:var(--surface); padding:22px;
+    }
+    .service-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .service-card h3, .update-card h3 { font-size:1.05rem; }
+    .service-card > p, .update-card p { margin:8px 0 0; color:var(--muted); font-size:.92rem; }
+    .service-state {
+      display:inline-flex; align-items:center; gap:7px; flex:none;
+      padding:5px 9px; border:1px solid var(--border); border-radius:999px;
+      color:var(--muted); font-size:.8rem; font-weight:600;
+    }
+    .service-state::before { width:7px; height:7px; border-radius:50%; background:currentColor; content:""; }
+    .service-state[data-status="operational"] { color:#86efac; border-color:rgba(34,197,94,.25); }
+    .service-state[data-status="degraded"] { color:#f5d58a; border-color:rgba(212,168,83,.3); }
+    .service-state[data-status="unavailable"] { color:#fca5a5; border-color:rgba(239,68,68,.3); }
+    .service-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0 0; }
+    .service-details div { min-width:0; padding-top:12px; border-top:1px solid var(--border); }
+    .service-details dt { color:var(--muted); font-size:.82rem; }
+    .service-details dd { margin:4px 0 0; font-size:.9rem; font-weight:600; overflow-wrap:anywhere; }
+    .service-details time { display:block; }
+    .updates-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .update-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted); font-size:.82rem; }
+    .update-version { color:#f5d58a; font-weight:700; direction:ltr; }
+    .update-card h3 { margin-top:14px; }
     .table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:16px; }
     table { width:100%; border-collapse:collapse; min-width:680px; }
     th, td { padding:16px; border-bottom:1px solid var(--border); text-align:start; }
@@ -192,6 +218,7 @@ export function landingHtml() {
       .hero { grid-template-columns:minmax(0,1fr); padding-block:48px; min-height:auto; }
       .status-panel { max-width:620px; width:100%; }
       .grid-3 { grid-template-columns:1fr 1fr; }
+      .updates-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
     @media (max-width:640px) {
       .shell { width:min(calc(100% - 24px), var(--max)); }
@@ -206,6 +233,7 @@ export function landingHtml() {
       .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .metric { padding:16px 12px; }
       .grid-3, .grid-2, .quality-row { grid-template-columns:1fr; }
+      .service-grid, .service-details, .updates-grid { grid-template-columns:1fr; }
       .section { padding-block:48px; }
       .section-heading { align-items:flex-start; flex-direction:column; }
       .footer-inner { align-items:flex-start; flex-direction:column; }
@@ -295,6 +323,41 @@ export function landingHtml() {
       </aside>
     </div>
 
+    <section class="section" id="services" aria-labelledby="servicesTitle">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <h2 id="servicesTitle" data-i18n="servicesTitle">حالة الخدمات</h2>
+            <p data-i18n="servicesCopy">فحص مباشر لخادم الإضافة وواجهة MP3Quran، يتحدث تلقائيًا كل دقيقة.</p>
+          </div>
+        </div>
+        <div class="service-grid">
+          <article class="service-card">
+            <div class="service-card-top">
+              <h3 data-i18n="addonServiceTitle">خادم Tartil</h3>
+              <span class="service-state" id="addonServiceState" data-status="checking" role="status" aria-atomic="true">جارٍ الفحص</span>
+            </div>
+            <p data-i18n="addonServiceCopy">زمن الذهاب والإياب من هذا المتصفح إلى نقطة فحص الحالة.</p>
+            <dl class="service-details">
+              <div><dt data-i18n="serviceLatency">زمن الاستجابة</dt><dd id="addonLatency">—</dd></div>
+              <div><dt data-i18n="lastChecked">آخر فحص</dt><dd><time id="addonChecked">—</time></dd></div>
+            </dl>
+          </article>
+          <article class="service-card">
+            <div class="service-card-top">
+              <h3 data-i18n="mp3ServiceTitle">واجهة MP3Quran v4</h3>
+              <span class="service-state" id="mp3ServiceState" data-status="checking" role="status" aria-atomic="true">جارٍ الفحص</span>
+            </div>
+            <p data-i18n="mp3ServiceCopy">فحص نقطة الصحة الرسمية للواجهة.</p>
+            <dl class="service-details">
+              <div><dt data-i18n="serviceLatency">زمن الاستجابة</dt><dd id="mp3Latency">—</dd></div>
+              <div><dt data-i18n="lastChecked">آخر فحص</dt><dd><time id="mp3Checked">—</time></dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="features">
       <div class="shell">
         <div class="section-heading">
@@ -332,6 +395,34 @@ export function landingHtml() {
           <article class="quality"><strong>original</strong><span id="qOriginal" data-i18n="qOriginal">أعلى جودة يوفّرها القارئ</span></article>
           <article class="quality"><strong>mp3_64</strong><span id="q64" data-i18n="q64">MP3 بحوالي 64 kbps</span></article>
           <article class="quality"><strong>opus_48</strong><span id="q48" data-i18n="q48">Opus بحوالي 48 kbps</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="updates" aria-labelledby="updatesTitle">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <h2 id="updatesTitle" data-i18n="updatesTitle">آخر التحديثات</h2>
+            <p data-i18n="updatesCopy">أحدث ثلاثة إصدارات من الإضافة.</p>
+          </div>
+        </div>
+        <div class="updates-grid">
+          <article class="update-card">
+            <div class="update-meta"><span class="update-version">v1.10.1</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
+            <h3 data-i18n="update101Title">تعزيز حماية BitChord</h3>
+            <p data-i18n="update101Copy">إزالة وضع المصادقة المرن وفرض التحقق على كل طلبات البحث والبث.</p>
+          </article>
+          <article class="update-card">
+            <div class="update-meta"><span class="update-version">v1.10.0</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
+            <h3 data-i18n="update110Title">صفحة Tartil وحماية BitChord</h3>
+            <p data-i18n="update110Copy">صفحة حالة وإحصاءات خصوصية، مع حماية البحث والبث عبر BitChord Addon Auth.</p>
+          </article>
+          <article class="update-card">
+            <div class="update-meta"><span class="update-version">v1.9.9</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
+            <h3 data-i18n="update199Title">مدد دقيقة للتلاوات</h3>
+            <p data-i18n="update199Copy">إضافة المدد الفعلية للمقاطع لتحسين مطابقة الصوت عند تبديل المصدر.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -392,6 +483,12 @@ export function landingHtml() {
         installSteps:'خطوات التثبيت', step1:'افتح الإعدادات', step2:'اختر المصادر', step3:'أضف إضافة والصق الرابط',
         statusPanel:'حالة الإضافة', statusTitle:'حالة ترتيل', live:'مباشر',
         manifestLabel:'مرات جلب الـ Manifest', copyLabel:'مرات نسخ الرابط',
+        servicesTitle:'حالة الخدمات', servicesCopy:'فحص مباشر لخادم الإضافة وواجهة MP3Quran، يتحدث تلقائيًا كل دقيقة.',
+        addonServiceTitle:'خادم Tartil', addonServiceCopy:'زمن الذهاب والإياب من هذا المتصفح إلى نقطة فحص الحالة.',
+        mp3ServiceTitle:'واجهة MP3Quran v4', mp3ServiceCopy:'فحص نقطة الصحة الرسمية للواجهة.',
+        serviceLatency:'زمن الاستجابة', lastChecked:'آخر فحص',
+        serviceChecking:'جارٍ الفحص', serviceOperational:'يعمل', serviceDegraded:'أداء متأثر',
+        serviceUnavailable:'غير متاح',
         versionLabel:'الإصدار', authLabel:'BitChord Auth', sourceLabel:'مصدر التلاوات',
         authEnabled:'مفعّل', authDisabled:'غير مفعّل', statusUnavailable:'غير متاح', statusUnknown:'غير معروف',
         featuresTitle:'مكتبة واحدة، قراءات كثيرة',
@@ -402,6 +499,14 @@ export function landingHtml() {
         qualityTitle:'الجودة وروابط البث', qualityCopy:'تُعرض أفضل جودة متاحة أولًا، مع خيارات احتياطية عند توفرها.',
         qOriginal:'أفضل جودة يوفرها القارئ', q64:'MP3 بمعدل يقارب 64 كيلوبت/ثانية',
         q48:'Opus بمعدل يقارب 48 كيلوبت/ثانية',
+        updatesTitle:'آخر التحديثات', updatesCopy:'أحدث ثلاثة إصدارات من الإضافة.',
+        updateDate:'19 ديسمبر 2026',
+        update101Title:'تعزيز حماية BitChord',
+        update101Copy:'إزالة وضع المصادقة المرن وفرض التحقق على كل طلبات البحث والبث.',
+        update110Title:'صفحة Tartil وحماية BitChord',
+        update110Copy:'صفحة حالة وإحصاءات خصوصية، مع حماية البحث والبث عبر BitChord Addon Auth.',
+        update199Title:'مدد دقيقة للتلاوات',
+        update199Copy:'إضافة المدد الفعلية للمقاطع لتحسين مطابقة الصوت عند تبديل المصدر.',
         compatTitle:'التوافق', compatCopy:'تحمي BitChord Addon Auth الطلبات وتتحقق من عميل BitChord الرسمي، لا من User-Agent وحده.',
         clientHead:'العميل', resultHead:'النتيجة', reasonHead:'التفاصيل',
         clientOfficial:'تطبيق BitChord الرسمي على Android', officialResult:'مسموح',
@@ -433,6 +538,12 @@ export function landingHtml() {
         installSteps:'Installation steps', step1:'Open Settings', step2:'Choose Sources', step3:'Add an addon and paste the URL',
         statusPanel:'Addon status', statusTitle:'Tartil status', live:'Live',
         manifestLabel:'Manifest fetches', copyLabel:'Copy clicks',
+        servicesTitle:'Service status', servicesCopy:'Live checks for the addon server and MP3Quran, refreshed every minute.',
+        addonServiceTitle:'Tartil addon server', addonServiceCopy:'Browser round-trip time to the status endpoint.',
+        mp3ServiceTitle:'MP3Quran v4 API', mp3ServiceCopy:'Checks the API’s official health endpoint.',
+        serviceLatency:'Response time', lastChecked:'Last checked',
+        serviceChecking:'Checking', serviceOperational:'Operational', serviceDegraded:'Degraded',
+        serviceUnavailable:'Unavailable',
         versionLabel:'Version', authLabel:'BitChord Auth', sourceLabel:'Recitation source',
         authEnabled:'Enabled', authDisabled:'Disabled', statusUnavailable:'Unavailable', statusUnknown:'Unknown',
         featuresTitle:'One library, many recitations',
@@ -443,6 +554,14 @@ export function landingHtml() {
         qualityTitle:'Audio quality and stream links', qualityCopy:'The best available quality is offered first, with fallback options when available.',
         qOriginal:'The best quality provided by the reciter', q64:'MP3 at approximately 64 kbps',
         q48:'Opus at approximately 48 kbps',
+        updatesTitle:'Latest updates', updatesCopy:'The three most recent addon releases.',
+        updateDate:'December 19, 2026',
+        update101Title:'Stronger BitChord protection',
+        update101Copy:'Removed the permissive auth mode and require verification for every search and stream request.',
+        update110Title:'Tartil site and BitChord protection',
+        update110Copy:'Added a status page and privacy-friendly metrics, with BitChord Addon Auth protecting search and streaming.',
+        update199Title:'Accurate recitation durations',
+        update199Copy:'Added real track lengths to improve audio matching when switching sources.',
         compatTitle:'Compatibility', compatCopy:'BitChord Addon Auth verifies genuine BitChord requests instead of relying on the User-Agent alone.',
         clientHead:'Client', resultHead:'Result', reasonHead:'Details',
         clientOfficial:'Official BitChord for Android', officialResult:'Allowed',
@@ -469,6 +588,8 @@ export function landingHtml() {
     let cachedManifest = null;
     let cachedStats = null;
     let manifestUnavailable = false;
+    let serviceStatus = null;
+    let serviceStatusLoading = false;
 
     function renderStatus() {
       if (cachedManifest) {
@@ -485,6 +606,54 @@ export function landingHtml() {
         document.getElementById('manifestCount').textContent = cachedStats.manifestFetches.toLocaleString(locale);
         document.getElementById('copyCount').textContent = cachedStats.copyClicks.toLocaleString(locale);
       }
+    }
+
+    function renderServiceStatus() {
+      const text = currentText();
+      const locale = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+      const stateKeys = {
+        checking:'serviceChecking',
+        operational:'serviceOperational',
+        degraded:'serviceDegraded',
+        unavailable:'serviceUnavailable'
+      };
+      const renderState = (id, status) => {
+        const element = document.getElementById(id);
+        const safeStatus = Object.hasOwn(stateKeys, status) ? status : 'unavailable';
+        element.dataset.status = safeStatus;
+        const label = text[stateKeys[safeStatus]];
+        if (element.textContent !== label) element.textContent = label;
+      };
+      const renderTime = (id, value) => {
+        const element = document.getElementById(id);
+        const date = value ? new Date(value) : null;
+        if (!date || Number.isNaN(date.valueOf())) {
+          element.removeAttribute('datetime');
+          element.textContent = '—';
+          return;
+        }
+        element.dateTime = date.toISOString();
+        element.textContent = date.toLocaleString(locale, {
+          year:'numeric',
+          month:'short',
+          day:'numeric',
+          hour:'numeric',
+          minute:'2-digit',
+          second:'2-digit'
+        });
+      };
+      const renderLatency = (id, value) => {
+        document.getElementById(id).textContent = Number.isFinite(value)
+          ? Math.round(value).toLocaleString(locale) + ' ms'
+          : '—';
+      };
+
+      renderState('addonServiceState', serviceStatus?.addon.status || 'checking');
+      renderState('mp3ServiceState', serviceStatus?.mp3quran.status || 'checking');
+      renderLatency('addonLatency', serviceStatus?.addon.latencyMs);
+      renderLatency('mp3Latency', serviceStatus?.mp3quran.latencyMs);
+      renderTime('addonChecked', serviceStatus?.addon.checkedAt);
+      renderTime('mp3Checked', serviceStatus?.mp3quran.checkedAt);
     }
 
     function updateTableLabels() {
@@ -514,6 +683,7 @@ export function landingHtml() {
       toggle.textContent = language === 'ar' ? 'EN' : 'AR';
       toggle.setAttribute('aria-label', text[language === 'ar' ? 'switchToEnglish' : 'switchToArabic']);
       renderStatus();
+      renderServiceStatus();
     }
 
     const manifestUrl = document.getElementById('manifestUrl').textContent.trim();
@@ -552,11 +722,52 @@ export function landingHtml() {
       }
     }
 
+    async function loadServiceStatus() {
+      if (serviceStatusLoading) return;
+      serviceStatusLoading = true;
+      const startedAt = performance.now();
+      try {
+        const response = await fetch('/api/status', {cache:'no-store'});
+        if (!response.ok) throw new Error('Service status returned ' + response.status);
+        const result = await response.json();
+        const mp3quran = result?.mp3quran;
+        if (
+          !Number.isFinite(Date.parse(result?.checkedAt)) ||
+          !mp3quran ||
+          !['operational', 'degraded', 'unavailable'].includes(mp3quran.status) ||
+          !Number.isFinite(mp3quran.latencyMs) ||
+          !Number.isFinite(Date.parse(mp3quran.checkedAt))
+        ) {
+          throw new Error('Invalid service status response');
+        }
+        serviceStatus = {
+          addon: {
+            status:'operational',
+            latencyMs:performance.now() - startedAt,
+            checkedAt:new Date().toISOString()
+          },
+          mp3quran
+        };
+      } catch (error) {
+        console.warn('Unable to load service status', error);
+        const checkedAt = new Date().toISOString();
+        serviceStatus = {
+          addon:{ status:'unavailable', latencyMs:null, checkedAt },
+          mp3quran:{ status:'unavailable', latencyMs:null, checkedAt }
+        };
+      } finally {
+        serviceStatusLoading = false;
+        renderServiceStatus();
+      }
+    }
+
     document.getElementById('langToggle').addEventListener('click', () => {
       setLanguage(document.documentElement.lang === 'ar' ? 'en' : 'ar');
     });
     updateTableLabels();
     loadStatus();
+    loadServiceStatus();
+    window.setInterval(loadServiceStatus, 60_000);
   </script>
 </body>
 </html>`;
