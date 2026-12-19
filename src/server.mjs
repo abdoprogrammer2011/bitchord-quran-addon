@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.3',
+  version: '1.9.4',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -214,7 +214,7 @@ export function matchesQuery(recitation, surah, query) {
   return reciterMatch;
 }
 
-function parseTrackId(id) {
+export function parseTrackId(id) {
   const decoded = decodeURIComponent(String(id));
   const match = /^(.*):([0-9]{1,3})$/.exec(decoded);
   if (!match) return null;
@@ -353,6 +353,9 @@ async function stream(request, env) {
   try {
     document = await fetchMp3Quran(upstreamPath, 'ar', env);
   } catch (error) {
+    if (error.status === 404) {
+      return json({ error: 'not_found' }, 404);
+    }
     if (error.status === 429 || error.status === 503) {
       return json(
         { error: 'upstream_unavailable', message: 'MP3Quran is temporarily unavailable' },

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleRequest, MANIFEST, matchesQuery } from '../src/server.mjs';
+import { handleRequest, MANIFEST, matchesQuery, parseTrackId } from '../src/server.mjs';
 
 test('combined surah and reciter queries match recitation data', () => {
   const recitation = {
@@ -99,6 +99,11 @@ test('stream is rejected without BitChord headers', async () => {
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/stream/anything'));
   assert.equal(response.status, 401);
   assert.match(response.headers.get('www-authenticate'), /^BitChord /);
+});
+
+test('malformed track ids are rejected by the stream parser', () => {
+  assert.equal(parseTrackId('anything'), null);
+  assert.equal(parseTrackId('recitation:115'), null);
 });
 
 test('forged credentials are rejected', async () => {
