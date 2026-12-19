@@ -9,6 +9,11 @@ test('manifest is public and declares BitChord auth', async () => {
   const body = await response.json();
   assert.equal(body.bitchordAuth, true);
   assert.deepEqual(body.resources, MANIFEST.resources);
+  assert.deepEqual(body.settings[0].options, [
+    { value: 'original', label: 'Original' },
+    { value: 'mp3_64', label: 'MP3 64 kbps' },
+    { value: 'opus_48', label: 'Opus 48 kbps' }
+  ]);
 });
 
 test('search is rejected without BitChord headers', async () => {

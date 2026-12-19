@@ -11,7 +11,11 @@ export const MANIFEST = {
       key: 'quality',
       type: 'select',
       label: 'Audio Quality',
-      options: ['original', 'mp3_64', 'opus_48'],
+      options: [
+        { value: 'original', label: 'Original' },
+        { value: 'mp3_64', label: 'MP3 64 kbps' },
+        { value: 'opus_48', label: 'Opus 48 kbps' }
+      ],
       default: 'original'
     }
   ]
