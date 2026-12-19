@@ -24,6 +24,53 @@ test('surah query does not match unrelated surahs', () => {
   assert.equal(matchesQuery(recitation, { name: 'الفلق', code: 'falaq' }, 'الفلق'), true);
 });
 
+test('compound Arabic reciter names match despite missing spaces', () => {
+  const recitation = {
+    reciter: { name: 'عبدالباسط عبدالصمد', code: 'abdulbasit-abdulsamad' },
+    code: 'abdulbasit-abdulsamad/r1',
+    style: 'mujawwad',
+    riwayahs: [{ name: 'حَفْص عَن عَاصِم', code: 'hafs_an_asim', qiraah: 'asim' }]
+  };
+  assert.equal(matchesQuery(
+    recitation,
+    { name: 'الناس', code: 'nas' },
+    'سورة الناس الشيخ عبد الباسط عبد الصمد'
+  ), true);
+  assert.equal(matchesQuery(
+    recitation,
+    { name: 'الفاتحة', code: 'fatihah' },
+    'سورة الناس الشيخ عبد الباسط عبد الصمد'
+  ), false);
+});
+
+test('Mishary combined surah and reciter query matches', () => {
+  const recitation = {
+    reciter: { name: 'مشاري العفاسي', code: 'mishary-alafasy' },
+    code: 'mishary-alafasy/r1',
+    style: 'murattal',
+    riwayahs: [{ name: 'حَفْص عَن عَاصِم', code: 'hafs_an_asim', qiraah: 'asim' }]
+  };
+  assert.equal(matchesQuery(
+    recitation,
+    { name: 'يس', code: 'yasin' },
+    'سورة يس مشاري راشد العفاسي'
+  ), true);
+});
+
+test('common Arabic name parts do not match unrelated reciters', () => {
+  const recitation = {
+    reciter: { name: 'جمال شاكر عبدالله', code: 'jamal-abdullah' },
+    code: 'jamal-abdullah/r1',
+    style: 'murattal',
+    riwayahs: [{ name: 'حَفْص عَن عَاصِم', code: 'hafs_an_asim', qiraah: 'asim' }]
+  };
+  assert.equal(matchesQuery(
+    recitation,
+    { name: 'الناس', code: 'nas' },
+    'سورة الناس الشيخ عبد الباسط عبد الصمد'
+  ), false);
+});
+
 test('manifest is public and declares BitChord auth', async () => {
   process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/manifest.json'));

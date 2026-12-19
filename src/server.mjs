@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.2',
+  version: '1.9.3',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -48,7 +48,7 @@ function allowedApiUrl(url) {
 }
 
 async function fetchMp3Quran(path, locale = 'ar', env = process.env) {
-  const supportsLocale = /^\/(?:surahs|recitations)(?:\?.*)?$/.test(path);
+  const supportsLocale = /^\/(?:surahs|recitations|search)(?:\?.*)?$/.test(path);
   const separator = path.includes('?') ? '&' : '?';
   const url = supportsLocale
     ? `${MP3QURAN_API}${path}${separator}locale=${encodeURIComponent(locale)}`
@@ -122,6 +122,25 @@ function tokenMatches(token, haystack) {
   return hayTokens.some((hayToken) => hayToken === token);
 }
 
+function compactText(value) {
+  return normalizeText(value).replace(/\s/g, '');
+}
+
+function reciterTokenMatches(token, recitation) {
+  const normalizedToken = compactText(token);
+  if (normalizedToken.length < 4) return false;
+  if (['عبد', 'محمد', 'الشيخ', 'شيخ', 'راشد', 'عبدالله'].includes(normalizedToken)) return false;
+  const values = [
+    recitation.reciter?.name,
+    recitation.reciter?.code,
+    recitation.code
+  ];
+  return values.some((value) => {
+    const compact = compactText(value);
+    return compact.includes(normalizedToken) || normalizedToken.includes(compact);
+  });
+}
+
 function riwayahLabel(recitation) {
   const names = (recitation.riwayahs || []).map((item) => item.name).filter(Boolean);
   if (names.length) return names.join('، ');
@@ -166,9 +185,33 @@ export function matchesQuery(recitation, surah, query) {
   ];
   if (haystacks.some((value) => normalizeText(value).includes(q))) return true;
   if (meaningful.length === 0) return false;
-  return meaningful.every((token) =>
-    haystacks.some((value) => tokenMatches(token, value))
+
+  const surahQuery = ['sura', 'surah', 'chapter', 'سوره', 'سورة'].some((word) =>
+    q.split(/\s+/).includes(normalizeText(word))
   );
+  const surahMatch = [
+    surah?.name,
+    surah?.code
+  ].some((value) =>
+    tokenMatches(normalizeText(q), value) ||
+    meaningful.some((token) => tokenMatches(token, value))
+  );
+  const reciterMatch = meaningful.some((token) =>
+    reciterTokenMatches(token, recitation) ||
+    [
+      recitation.reciter?.name,
+      recitation.reciter?.code,
+      recitation.code
+    ].some((value) => tokenMatches(token, value))
+  );
+  if (surahQuery) {
+    const surahTokens = normalizeText(surah?.name).split(/\s+/).filter(Boolean);
+    const extraTokens = meaningful.filter((token) => !surahTokens.includes(token));
+    return surahMatch && (extraTokens.length === 0 || reciterMatch);
+  }
+  if (surahMatch && reciterMatch) return true;
+  if (surahMatch) return false;
+  return reciterMatch;
 }
 
 function parseTrackId(id) {
@@ -207,7 +250,54 @@ async function search(request, env) {
 
   const surahs = Array.isArray(surahsDocument?.data) ? surahsDocument.data : [];
   const surahByNumber = new Map(surahs.map((surah) => [surah.number, surah]));
-  const recitations = Array.isArray(recitationsDocument?.data) ? recitationsDocument.data : [];
+  const recitations = Array.isArray(recitationsDocument?.data) ? [...recitationsDocument.data] : [];
+  if (query) {
+    try {
+      const searchQueries = [query];
+      const arabicAliases = [
+        ['مشاري', 'مشاري'],
+        ['مشارى', 'مشاري'],
+        ['الحصري', 'الحصري'],
+        ['عبدالباسط', 'عبدالباسط'],
+        ['عبد الباسط', 'عبدالباسط']
+      ];
+      for (const [needle, aliasQuery] of arabicAliases) {
+        if (normalizeText(query).includes(normalizeText(needle)) &&
+            !searchQueries.includes(aliasQuery)) {
+          searchQueries.push(aliasQuery);
+        }
+      }
+      const matchedReciters = [];
+      for (const searchQuery of searchQueries) {
+        const searchDocument = await fetchMp3Quran(
+          `/search?q=${encodeURIComponent(searchQuery)}`,
+          locale,
+          env
+        );
+        for (const reciter of searchDocument?.data?.reciters || []) {
+          if (reciter?.code &&
+              !matchedReciters.some((item) => item.code === reciter.code)) {
+            matchedReciters.push(reciter);
+          }
+        }
+      }
+      for (const reciter of matchedReciters) {
+        if (!reciter?.code) continue;
+        const filteredDocument = await fetchMp3Quran(
+          `/recitations?reciter=${encodeURIComponent(reciter.code)}`,
+          locale,
+          env
+        );
+        for (const recitation of filteredDocument?.data || []) {
+          if (!recitations.some((item) => item.code === recitation.code)) {
+            recitations.push(recitation);
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('MP3Quran reciter search fallback failed:', error.message);
+    }
+  }
   const tracks = [];
 
   for (const recitation of recitations) {
