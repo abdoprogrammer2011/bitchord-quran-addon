@@ -115,13 +115,11 @@ const queryStopWords = new Set([
 
 function tokenMatches(token, haystack) {
   if (token.length < 2) return false;
-  const hayTokens = normalizeText(haystack).split(/\s+/).filter(Boolean);
-  return hayTokens.some((hayToken) =>
-    hayToken.includes(token) ||
-    token.includes(hayToken) ||
-    (token.length >= 4 && hayToken.length >= 4 &&
-      token.slice(0, 4) === hayToken.slice(0, 4))
-  );
+  const normalized = normalizeText(haystack);
+  if (!normalized) return false;
+  if (normalized === token) return true;
+  const hayTokens = normalized.split(/\s+/).filter(Boolean);
+  return hayTokens.some((hayToken) => hayToken === token);
 }
 
 function riwayahLabel(recitation) {

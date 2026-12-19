@@ -13,6 +13,17 @@ test('combined surah and reciter queries match recitation data', () => {
   assert.equal(matchesQuery(recitation, surah, 'سورة الفلق الشيخ محمود خليل الحصري'), true);
 });
 
+test('surah query does not match unrelated surahs', () => {
+  const recitation = {
+    reciter: { name: 'إبراهيم الأخضر', code: 'ibrahim-akhdar' },
+    code: 'ibrahim-akhdar/r1',
+    style: 'murattal',
+    riwayahs: [{ name: 'حَفْص عَن عَاصِم', code: 'hafs_an_asim', qiraah: 'asim' }]
+  };
+  assert.equal(matchesQuery(recitation, { name: 'آل عمران', code: 'aal_imran' }, 'الفلق'), false);
+  assert.equal(matchesQuery(recitation, { name: 'الفلق', code: 'falaq' }, 'الفلق'), true);
+});
+
 test('manifest is public and declares BitChord auth', async () => {
   process.env.BITCHORD_AUTH_MODE = 'enforce';
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/manifest.json'));
