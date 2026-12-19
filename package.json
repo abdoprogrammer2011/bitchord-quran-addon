@@ -1,6 +1,6 @@
 {
   "name": "bitchord-holy-quran-addon",
-  "version": "1.9.4",
+  "version": "1.9.5",
   "private": true,
   "type": "module",
   "engines": {

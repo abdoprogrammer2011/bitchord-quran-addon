@@ -24,3 +24,21 @@ npm start
 ## Vercel
 
 Import this repository into Vercel and configure the environment variables above.
+
+## Vercel Logs
+
+The server emits structured JSON events for debugging:
+
+- `addon_request`: incoming manifest, search, or stream request
+- `bitchord_rejection`: rejected requests and auth error codes
+- `addon_search`: search query, result count, and elapsed time
+- `addon_stream`: resolved track, quality, status, and elapsed time
+- `addon_response`: manifest responses
+
+In Vercel, open **Project → Logs** and filter with:
+
+```text
+"addon_search"
+"addon_stream"
+"bitchord_rejection"
+```

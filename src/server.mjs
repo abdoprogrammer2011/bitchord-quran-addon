@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.4',
+  version: '1.9.5',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -402,8 +402,27 @@ async function stream(request, env) {
 
 export async function handleRequest(request, env = process.env) {
   const url = new URL(request.url);
+  const requestId = request.headers.get('x-vercel-id') ||
+    request.headers.get('x-request-id') ||
+    crypto.randomUUID();
+  const startedAt = Date.now();
+  console.log(JSON.stringify({
+    event: 'addon_request',
+    requestId,
+    method: request.method,
+    path: url.pathname,
+    query: url.searchParams.get('q') || null
+  }));
+
   if (url.pathname.endsWith('/manifest.json')) {
-    return json(MANIFEST);
+    const response = json(MANIFEST);
+    console.log(JSON.stringify({
+      event: 'addon_response',
+      requestId,
+      path: url.pathname,
+      status: response.status
+    }));
+    return response;
   }
 
   let denied = null;
@@ -411,13 +430,40 @@ export async function handleRequest(request, env = process.env) {
     denied = await bitchord.guard(request);
   } else {
     const result = await bitchord.verifyRequest(request);
-    if (!result.ok) console.warn('bitchord-auth would refuse:', result.error);
+    if (!result.ok) console.warn(JSON.stringify({
+      event: 'bitchord_auth',
+      requestId,
+      mode: authMode,
+      path: url.pathname,
+      code: result.error
+    }));
   }
-  if (denied) return denied;
+  if (denied) {
+    const resultHeader = denied.headers.get('www-authenticate') || '';
+    const codeMatch = /error="([^"]+)"/.exec(resultHeader);
+    console.warn(JSON.stringify({
+      event: 'bitchord_rejection',
+      requestId,
+      path: url.pathname,
+      status: denied.status,
+      code: codeMatch?.[1] || 'unknown'
+    }));
+    return denied;
+  }
 
   if (url.pathname === '/search') {
     try {
-      return await search(request, env);
+      const response = await search(request, env);
+      const body = await response.clone().json();
+      console.log(JSON.stringify({
+        event: 'addon_search',
+        requestId,
+        status: response.status,
+        query: url.searchParams.get('q') || '',
+        resultCount: Array.isArray(body.tracks) ? body.tracks.length : 0,
+        elapsedMs: Date.now() - startedAt
+      }));
+      return response;
     } catch (error) {
       if (error.status === 429 || error.status === 503) {
         return json(
@@ -431,6 +477,18 @@ export async function handleRequest(request, env = process.env) {
     }
   }
 
-  if (url.pathname.startsWith('/stream/')) return stream(request, env);
+  if (url.pathname.startsWith('/stream/')) {
+    const response = await stream(request, env);
+    const body = await response.clone().json();
+    console.log(JSON.stringify({
+      event: 'addon_stream',
+      requestId,
+      status: response.status,
+      trackId: url.pathname.slice('/stream/'.length),
+      quality: body.quality || null,
+      elapsedMs: Date.now() - startedAt
+    }));
+    return response;
+  }
   return json({ error: 'not_found' }, 404);
 }
