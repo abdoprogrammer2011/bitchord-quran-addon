@@ -1,9 +1,16 @@
 import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
+import { landingHtml } from './landing.mjs';
+import {
+  getStats,
+  recordCopyClick,
+  recordManifestFetch,
+  recordVerifiedInstall
+} from './stats.mjs';
 
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.9',
+  version: '1.10.0',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -39,6 +46,16 @@ function json(value, status = 200, headers = {}) {
       'content-type': 'application/json',
       'cache-control': 'no-store',
       ...headers
+    }
+  });
+}
+
+function html(body) {
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store'
     }
   });
 }
@@ -600,7 +617,35 @@ export async function handleRequest(request, env = process.env) {
     query: url.searchParams.get('q') || null
   }));
 
+  if (url.pathname === '/') {
+    return html(landingHtml());
+  }
+
+  if (url.pathname === '/api/stats' && request.method === 'GET') {
+    const stats = await getStats(env);
+    return json(
+      {
+        ...stats,
+        privacy: {
+          verifiedInstalls: 'Unique hashed official BitChord Android install thumbprints',
+          ipAndUa: 'Never stored raw',
+          sub: 'Hashed; sub rotates and is never returned'
+        }
+      },
+      200,
+      { 'cache-control': 'no-store' }
+    );
+  }
+
+  if (url.pathname === '/api/stats/copy' && request.method === 'POST') {
+    await recordCopyClick(env);
+    return json({ ok: true, copyClicks: (await getStats(env)).copyClicks }, 200, {
+      'cache-control': 'no-store'
+    });
+  }
+
   if (url.pathname.endsWith('/manifest.json')) {
+    await recordManifestFetch(request, env);
     const response = json(MANIFEST);
     console.log(JSON.stringify({
       event: 'addon_response',
@@ -613,7 +658,13 @@ export async function handleRequest(request, env = process.env) {
 
   let denied = null;
   if (authMode === 'enforce') {
-    denied = await bitchord.guard(request);
+    const result = await bitchord.verifyRequest(request);
+    if (!result.ok) {
+      const r = bitchord.rejection(result);
+      denied = new Response(r.body, { status: r.status, headers: r.headers });
+    } else {
+      await recordVerifiedInstall(result.claims?.sub, env);
+    }
   } else {
     const result = await bitchord.verifyRequest(request);
     if (!result.ok) console.warn(JSON.stringify({
@@ -623,6 +674,7 @@ export async function handleRequest(request, env = process.env) {
       path: url.pathname,
       code: result.error
     }));
+    else await recordVerifiedInstall(result.claims?.sub, env);
   }
   if (denied) {
     const resultHeader = denied.headers.get('www-authenticate') || '';

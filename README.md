@@ -42,3 +42,14 @@ In Vercel, open **Project → Logs** and filter with:
 "addon_stream"
 "bitchord_rejection"
 ```
+
+## Public verification
+
+```bash
+curl -i https://bitchord-quran.vercel.app/
+curl -i https://bitchord-quran.vercel.app/manifest.json
+curl -i https://bitchord-quran.vercel.app/api/stats
+curl -i "https://bitchord-quran.vercel.app/search?q=test"
+curl -i https://bitchord-quran.vercel.app/stream/anything
+curl -i -X POST https://bitchord-quran.vercel.app/api/stats/copy
+```

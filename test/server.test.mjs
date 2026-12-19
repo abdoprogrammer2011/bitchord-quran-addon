@@ -2,6 +2,39 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleRequest, MANIFEST, matchesQuery, parseTrackId, durationSecondsFromMs } from '../src/server.mjs';
 
+test('landing page is public and includes the installation URL', async () => {
+  const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/'));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/html/);
+  const body = await response.text();
+  assert.match(body, /Tartil/);
+  assert.match(body, /https:\/\/bitchord-quran\.vercel\.app\/manifest\.json/);
+});
+
+test('stats endpoint is public and privacy-safe', async () => {
+  const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/api/stats'));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const body = await response.json();
+  assert.equal(typeof body.manifestFetches, 'number');
+  assert.equal(typeof body.verifiedInstalls, 'number');
+  assert.equal(typeof body.copyClicks, 'number');
+  assert.ok(body.privacy);
+});
+
+test('copy endpoint is public and increments copy clicks', async () => {
+  const before = await handleRequest(new Request('http://bitchord-quran.vercel.app/api/stats'))
+    .then((response) => response.json());
+  const response = await handleRequest(new Request(
+    'http://bitchord-quran.vercel.app/api/stats/copy',
+    { method: 'POST' }
+  ));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.ok(body.copyClicks >= before.copyClicks);
+});
+
 test('combined surah and reciter queries match recitation data', () => {
   const recitation = {
     reciter: { name: 'محمود خليل الحصري', code: 'mahmoud-khalil-husary' },
