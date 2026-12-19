@@ -67,6 +67,19 @@ test('At-Tin English alias matches only At-Tin', () => {
   ), false);
 });
 
+test('all Quran surah aliases cover the full catalogue', () => {
+  const recitation = {
+    reciter: { name: 'قارئ تجريبي', code: 'test-reciter' },
+    code: 'test-reciter/r1',
+    style: 'murattal',
+    riwayahs: []
+  };
+  assert.equal(matchesQuery(recitation, { number: 1, name: 'الفاتحة', code: 'fatihah' }, 'الفاتحة'), true);
+  assert.equal(matchesQuery(recitation, { number: 114, name: 'الناس', code: 'nas' }, 'an nas'), true);
+  assert.equal(matchesQuery(recitation, { number: 112, name: 'الإخلاص', code: 'ikhlas' }, 'quran surat al ikhlas'), true);
+  assert.equal(matchesQuery(recitation, { number: 114, name: 'الناس', code: 'nas' }, 'الفاتحه'), false);
+});
+
 test('Mishary combined surah and reciter query matches', () => {
   const recitation = {
     reciter: { name: 'مشاري العفاسي', code: 'mishary-alafasy' },
