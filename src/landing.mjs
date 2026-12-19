@@ -5,7 +5,7 @@ export function landingHtml() {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="ترتيل — إضافة تلاوات القرآن الكريم لـ BitChord بواسطة MP3Quran v4.">
+  <meta name="description" id="pageDescription" content="ترتيل — إضافة تلاوات القرآن الكريم لـ BitChord بواسطة MP3Quran v4.">
   <title>Tartil — ترتيل للقرآن الكريم</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +39,9 @@ export function landingHtml() {
       line-height: 1.7;
     }
     body[dir="ltr"] { text-align: left; }
+    html[lang="en"] body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    html[lang="en"] h1, html[lang="en"] h2, html[lang="en"] h3,
+    html[lang="en"] .brand span { font-family: Georgia, "Times New Roman", serif; }
     a { color: inherit; }
     button, a { -webkit-tap-highlight-color: transparent; }
     .skip {
@@ -216,18 +219,18 @@ export function landingHtml() {
   </style>
 </head>
 <body>
-  <a class="skip" href="#main">تجاوز إلى المحتوى</a>
+  <a class="skip" href="#main" data-i18n="skipLink">تجاوز إلى المحتوى</a>
   <header class="shell">
-    <nav class="nav" aria-label="التنقل الرئيسي">
-      <a class="brand" href="/" aria-label="Tartil home">
+    <nav class="nav" aria-label="التنقل الرئيسي" data-i18n-aria="mainNavigation">
+      <a class="brand" href="/" aria-label="Tartil home" data-i18n-aria="home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 7.5h14M7.5 12h9M9 16.5h6"/></svg>
         </span>
         <span>Tartil</span>
       </a>
       <div class="nav-actions">
-        <button class="lang-button" id="langToggle" type="button" aria-label="Toggle language">EN</button>
-        <a class="nav-link" href="#compatibility">التوافق</a>
+        <button class="lang-button" id="langToggle" type="button" aria-label="Switch to English" data-i18n-aria="switchToEnglish">EN</button>
+        <a class="nav-link" href="#compatibility" data-i18n="navCompatibility">التوافق</a>
         <a class="nav-link repo" href="https://github.com/abdoprogrammer2011/bitchord-quran-addon" target="_blank" rel="noreferrer">GitHub</a>
       </div>
     </nav>
@@ -236,40 +239,40 @@ export function landingHtml() {
   <main id="main">
     <div class="shell hero">
       <div>
-        <span class="eyebrow"><span class="status-dot"></span><span id="eyebrowText">Addon متاح ومحمِي</span></span>
-        <h1 id="heroTitle">القرآن الكريم<br>بصوت كلٍّ من القراء</h1>
-        <p class="hero-copy" id="heroCopy">رتّل الآن داخل BitChord. 114 سورة، قراءات وطرق رواية متعددة، وبث مباشر مع BitChord Addon Auth.</p>
+        <span class="eyebrow"><span class="status-dot"></span><span id="eyebrowText" data-i18n="eyebrow">Addon متاح ومحمِي</span></span>
+        <h1 id="heroTitle" data-i18n-html="heroTitle">القرآن الكريم<br>بصوت كلٍّ من القراء</h1>
+        <p class="hero-copy" id="heroCopy" data-i18n="heroCopy">رتّل الآن داخل BitChord. 114 سورة، قراءات وطرق رواية متعددة، وبث مباشر مع BitChord Addon Auth.</p>
         <div class="install-box">
           <code class="manifest-url" id="manifestUrl">https://bitchord-quran.vercel.app/manifest.json</code>
           <button class="copy-button" id="copyManifest" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
-            <span id="copyText">نسخ الرابط</span>
+            <span id="copyText" data-i18n="copyButton">نسخ الرابط</span>
           </button>
         </div>
-        <div class="steps" aria-label="خطوات التثبيت">
-          <span><b class="step-num">1</b><span id="step1">افتح Settings</span></span>
-          <span><b class="step-num">2</b><span id="step2">اختر Sources</span></span>
-          <span><b class="step-num">3</b><span id="step3">Add an addon والصق الرابط</span></span>
+        <div class="steps" aria-label="خطوات التثبيت" data-i18n-aria="installSteps">
+          <span><b class="step-num">1</b><span id="step1" data-i18n="step1">افتح Settings</span></span>
+          <span><b class="step-num">2</b><span id="step2" data-i18n="step2">اختر Sources</span></span>
+          <span><b class="step-num">3</b><span id="step3" data-i18n="step3">Add an addon والصق الرابط</span></span>
         </div>
       </div>
 
-      <aside class="status-panel" aria-label="حالة الـ addon">
+      <aside class="status-panel" aria-label="حالة الـ addon" data-i18n-aria="statusPanel">
         <div class="panel-top">
           <div class="panel-title">
             <span class="status-dot"></span>
-            <span id="statusTitle">حالة ترتيل</span>
+            <span id="statusTitle" data-i18n="statusTitle">حالة ترتيل</span>
           </div>
-          <span class="live-pill"><span id="liveText">Live</span></span>
+          <span class="live-pill"><span id="liveText" data-i18n="live">مباشر</span></span>
         </div>
         <div class="metrics">
-          <div class="metric"><strong class="metric-value" id="manifestCount">—</strong><span class="metric-label" id="manifestLabel">Manifest fetches</span></div>
-          <div class="metric"><strong class="metric-value" id="installCount">—</strong><span class="metric-label" id="installLabel">Verified installs</span></div>
-          <div class="metric"><strong class="metric-value" id="copyCount">—</strong><span class="metric-label" id="copyLabel">Copy clicks</span></div>
+          <div class="metric"><strong class="metric-value" id="manifestCount">—</strong><span class="metric-label" id="manifestLabel" data-i18n="manifestLabel">زيارات الـ Manifest</span></div>
+          <div class="metric"><strong class="metric-value" id="installCount">—</strong><span class="metric-label" id="installLabel" data-i18n="installLabel">تثبيتات موثّقة</span></div>
+          <div class="metric"><strong class="metric-value" id="copyCount">—</strong><span class="metric-label" id="copyLabel" data-i18n="copyLabel">مرات نسخ الرابط</span></div>
         </div>
         <div class="manifest-status">
-          <div class="status-row"><span id="versionLabel">الإصدار</span><strong id="addonVersion">—</strong></div>
-          <div class="status-row"><span>BitChord Auth</span><strong class="ok" id="authStatus">—</strong></div>
-          <div class="status-row"><span id="mpLabel">مصدر التلاوات</span><strong>MP3Quran v4</strong></div>
+          <div class="status-row"><span id="versionLabel" data-i18n="versionLabel">الإصدار</span><strong id="addonVersion">—</strong></div>
+          <div class="status-row"><span data-i18n="authLabel">BitChord Auth</span><strong class="ok" id="authStatus">—</strong></div>
+          <div class="status-row"><span id="mpLabel" data-i18n="sourceLabel">مصدر التلاوات</span><strong>MP3Quran v4</strong></div>
         </div>
       </aside>
     </div>
@@ -278,25 +281,25 @@ export function landingHtml() {
       <div class="shell">
         <div class="section-heading">
           <div>
-            <h2 id="featuresTitle">مكتبة واحدة، قراءات كثيرة</h2>
-            <p id="featuresCopy">بحث موحد للسور والقراء وطرق الرواية مع نتائج مدروسة ومدد حقيقية.</p>
+            <h2 id="featuresTitle" data-i18n="featuresTitle">مكتبة واحدة، قراءات كثيرة</h2>
+            <p id="featuresCopy" data-i18n="featuresCopy">بحث موحد للسور والقراء وطرق الرواية مع نتائج مدروسة ومدد حقيقية.</p>
           </div>
         </div>
         <div class="grid-3">
           <article class="card">
             <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M7 7h10M5 12h14M8 17h8"/></svg></div>
-            <h3 id="feature1Title">القراءة بطابعها</h3>
-            <p id="feature1Copy">يُعامل كل قارئ كفنان مستقل مع روايته وأسلوبه ومجموع السور المتاحة له.</p>
+            <h3 id="feature1Title" data-i18n="feature1Title">القراءة بطابعها</h3>
+            <p id="feature1Copy" data-i18n="feature1Copy">يُعامل كل قارئ كفنان مستقل مع روايته وأسلوبه ومجموع السور المتاحة له.</p>
           </article>
           <article class="card">
             <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h3l2-5 4 10 2-5h5"/></svg></div>
-            <h3 id="feature2Title">114 سورة</h3>
-            <p id="feature2Copy">الفهرس كامل بالعربية والاسم اللاتيني ورقم السورة وتهجئات البحث الشائعة.</p>
+            <h3 id="feature2Title" data-i18n="feature2Title">114 سورة</h3>
+            <p id="feature2Copy" data-i18n="feature2Copy">الفهرس كامل بالعربية والاسم اللاتيني ورقم السورة وتهجئات البحث الشائعة.</p>
           </article>
           <article class="card">
             <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-            <h3 id="feature3Title">مدة حقيقية</h3>
-            <p id="feature3Copy">كل track يحمل مدة المقطع بالثواني لمطابقة أفضل عند تبديل المصدر.</p>
+            <h3 id="feature3Title" data-i18n="feature3Title">مدة حقيقية</h3>
+            <p id="feature3Copy" data-i18n="feature3Copy">كل track يحمل مدة المقطع بالثواني لمطابقة أفضل عند تبديل المصدر.</p>
           </article>
         </div>
       </div>
@@ -305,12 +308,12 @@ export function landingHtml() {
     <section class="section" id="quality">
       <div class="shell">
         <div class="section-heading">
-          <div><h2 id="qualityTitle">الجودة والروابط</h2><p id="qualityCopy">أفضل جودة متاحة تظهر أولًا، والباقي روافد احتياطية آمنة.</p></div>
+          <div><h2 id="qualityTitle" data-i18n="qualityTitle">الجودة والروابط</h2><p id="qualityCopy" data-i18n="qualityCopy">أفضل جودة متاحة تظهر أولًا، والباقي روافد احتياطية آمنة.</p></div>
         </div>
         <div class="quality-row">
-          <article class="quality"><strong>original</strong><span id="qOriginal">أعلى جودة يوفّرها القارئ</span></article>
-          <article class="quality"><strong>mp3_64</strong><span id="q64">MP3 بحوالي 64 kbps</span></article>
-          <article class="quality"><strong>opus_48</strong><span id="q48">Opus بحوالي 48 kbps</span></article>
+          <article class="quality"><strong>original</strong><span id="qOriginal" data-i18n="qOriginal">أعلى جودة يوفّرها القارئ</span></article>
+          <article class="quality"><strong>mp3_64</strong><span id="q64" data-i18n="q64">MP3 بحوالي 64 kbps</span></article>
+          <article class="quality"><strong>opus_48</strong><span id="q48" data-i18n="q48">Opus بحوالي 48 kbps</span></article>
         </div>
       </div>
     </section>
@@ -318,16 +321,16 @@ export function landingHtml() {
     <section class="section" id="compatibility">
       <div class="shell">
         <div class="section-heading">
-          <div><h2 id="compatTitle">مصفوفة التوافق</h2><p id="compatCopy">Addon Auth محمي ويثبت طلبات BitChord الأصلية دون الاعتماد على User-Agent وحده.</p></div>
+          <div><h2 id="compatTitle" data-i18n="compatTitle">مصفوفة التوافق</h2><p id="compatCopy" data-i18n="compatCopy">Addon Auth محمي ويثبت طلبات BitChord الأصلية دون الاعتماد على User-Agent وحده.</p></div>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th id="clientHead">العميل</th><th id="resultHead">النتيجة</th><th id="reasonHead">السبب</th></tr></thead>
+            <thead><tr><th id="clientHead" data-i18n="clientHead">العميل</th><th id="resultHead" data-i18n="resultHead">النتيجة</th><th id="reasonHead" data-i18n="reasonHead">السبب</th></tr></thead>
             <tbody>
-              <tr><td>BitChord Android الرسمي</td><td class="allowed" id="officialResult">مسموح</td><td id="officialReason">Hardware-backed proof صالح</td></tr>
-              <tr><td>Forks / Scripts / curl</td><td class="blocked">401</td><td>لا توجد توقيع ومنصة أصلية صالحة</td></tr>
-              <tr><td>Rooted / Unlocked Bootloader</td><td class="blocked" id="rootResult">مرفوض من auth service</td><td>OS غير موثّق أو bootloader غير مقفل</td></tr>
-              <tr><td>Desktop / Web</td><td class="blocked" id="desktopResult">محجوب عند enforce</td><td>لا يمكن إثبات حمل جهاز Android أصلي</td></tr>
+              <tr><td data-i18n="clientOfficial">BitChord Android الرسمي</td><td class="allowed" id="officialResult" data-i18n="officialResult">مسموح</td><td id="officialReason" data-i18n="officialReason">Hardware-backed proof صالح</td></tr>
+              <tr><td data-i18n="clientScripts">Forks / Scripts / curl</td><td class="blocked">401</td><td data-i18n="scriptsReason">لا توجد توقيع ومنصة أصلية صالحة</td></tr>
+              <tr><td data-i18n="clientRooted">Rooted / Unlocked Bootloader</td><td class="blocked" id="rootResult" data-i18n="rootResult">مرفوض من auth service</td><td data-i18n="rootReason">OS غير موثّق أو bootloader غير مقفل</td></tr>
+              <tr><td data-i18n="clientDesktop">Desktop / Web</td><td class="blocked" id="desktopResult" data-i18n="desktopResult">محجوب عند enforce</td><td data-i18n="desktopReason">لا يمكن إثبات حمل جهاز Android أصلي</td></tr>
             </tbody>
           </table>
         </div>
@@ -336,15 +339,15 @@ export function landingHtml() {
 
     <section class="section" id="faq">
       <div class="shell">
-        <div class="section-heading"><div><h2 id="faqTitle">أسئلة شائعة</h2></div></div>
+        <div class="section-heading"><div><h2 id="faqTitle" data-i18n="faqTitle">أسئلة شائعة</h2></div></div>
         <div class="grid-2">
           <div>
-            <details open><summary id="faq1">لماذا يظهر Outdated addon؟</summary><p id="faq1Copy">لأن الـ manifest لا يعلن <code>bitchordAuth: true</code> أو الملف غير متاح للشبكة.</p></details>
-            <details><summary id="faq2">ماذا يعني invalid_proof؟</summary><p id="faq2Copy">غالبًا أن hosts غير مطابق للنطاق العام الذي أضافه المستخدم أو أن التوقيع لا يناسب الجهاز.</p></details>
+            <details open><summary id="faq1" data-i18n="faq1">لماذا يظهر Outdated addon؟</summary><p id="faq1Copy" data-i18n-html="faq1Copy">لأن الـ manifest لا يعلن <code>bitchordAuth: true</code> أو الملف غير متاح للشبكة.</p></details>
+            <details><summary id="faq2" data-i18n="faq2">ماذا يعني invalid_proof؟</summary><p id="faq2Copy" data-i18n="faq2Copy">غالبًا أن hosts غير مطابق للنطاق العام الذي أضافه المستخدم أو أن التوقيع لا يناسب الجهاز.</p></details>
           </div>
           <div>
-            <details><summary id="faq3">هل يجمع الموقع بيانات شخصية؟</summary><p id="faq3Copy">لا. الإحصاء لا يخزن IP أو UA خامًا. نحفظ hash قصير المدى للفصل والإحصاء وhash للـ hardware <code>sub</code> فقط.</p></details>
-            <details><summary id="faq4">هل روابط البث دائمة؟</summary><p id="faq4Copy">روابط MP3 الخارجية توجه مباشرة، ولا يتطلب تشغيلها هيدرات BitChord الإضافية.</p></details>
+            <details><summary id="faq3" data-i18n="faq3">هل يجمع الموقع بيانات شخصية؟</summary><p id="faq3Copy" data-i18n="faq3Copy">لا. الإحصاء لا يخزن IP أو UA خامًا. نحفظ hash قصير المدى للفصل والإحصاء وhash للـ hardware <code>sub</code> فقط.</p></details>
+            <details><summary id="faq4" data-i18n="faq4">هل روابط البث دائمة؟</summary><p id="faq4Copy" data-i18n="faq4Copy">روابط MP3 الخارجية توجه مباشرة، ولا يتطلب تشغيلها هيدرات BitChord الإضافية.</p></details>
           </div>
         </div>
       </div>
@@ -353,24 +356,153 @@ export function landingHtml() {
 
   <footer class="footer">
     <div class="shell footer-inner">
-      <span>صُنع بواسطة <a href="https://github.com/abdoprogrammer2011/" target="_blank" rel="noreferrer">abdoprogrammer2011</a></span>
+      <span><span data-i18n="madeBy">صُنع بواسطة</span> <a href="https://github.com/abdoprogrammer2011/" target="_blank" rel="noreferrer">abdoprogrammer2011</a></span>
       <a href="https://github.com/abdoprogrammer2011/bitchord-quran-addon" target="_blank" rel="noreferrer">Source repository</a>
     </div>
   </footer>
 
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <script>
+    const translations = {
+      ar: {
+        skipLink:'تجاوز إلى المحتوى', mainNavigation:'التنقل الرئيسي', home:'الصفحة الرئيسية لـ Tartil',
+        switchToEnglish:'التبديل إلى الإنجليزية', switchToArabic:'التبديل إلى العربية',
+        navCompatibility:'التوافق', eyebrow:'الإضافة متاحة ومحمية',
+        heroTitle:'القرآن الكريم<br>بصوت كلّ القراء',
+        heroCopy:'استمع إلى تلاوات القرآن داخل BitChord. 114 سورة، وقراء وروايات متعددة، وبث مباشر مع حماية BitChord Addon Auth.',
+        copyButton:'نسخ الرابط', copied:'تم النسخ', copyFailed:'انسخ الرابط يدويًا',
+        installSteps:'خطوات التثبيت', step1:'افتح الإعدادات', step2:'اختر المصادر', step3:'أضف إضافة والصق الرابط',
+        statusPanel:'حالة الإضافة', statusTitle:'حالة ترتيل', live:'مباشر',
+        manifestLabel:'مرات جلب Manifest', installLabel:'عملاء موثّقون', copyLabel:'مرات نسخ الرابط',
+        versionLabel:'الإصدار', authLabel:'BitChord Auth', sourceLabel:'مصدر التلاوات',
+        authEnabled:'مفعّل', authDisabled:'غير مفعّل', statusUnavailable:'غير متاح', statusUnknown:'غير معروف',
+        featuresTitle:'مكتبة واحدة، قراءات كثيرة',
+        featuresCopy:'ابحث عن السور والقراء والروايات، مع نتائج دقيقة ومدد حقيقية.',
+        feature1Title:'لكل قارئ هويته', feature1Copy:'يظهر كل قارئ كفنان مستقل مع روايته وأسلوبه والسور المتاحة له.',
+        feature2Title:'114 سورة', feature2Copy:'فهرس كامل بأسماء السور العربية واللاتينية وأرقامها وتهجئات البحث الشائعة.',
+        feature3Title:'مدد دقيقة', feature3Copy:'تتضمن كل مقطوعة مدتها بالثواني لتحسين مطابقة الصوت عند تبديل المصدر.',
+        qualityTitle:'الجودة وروابط البث', qualityCopy:'تُعرض أفضل جودة متاحة أولًا، مع خيارات احتياطية عند توفرها.',
+        qOriginal:'أفضل جودة يوفرها القارئ', q64:'MP3 بمعدل يقارب 64 كيلوبت/ثانية',
+        q48:'Opus بمعدل يقارب 48 كيلوبت/ثانية',
+        compatTitle:'التوافق', compatCopy:'تحمي BitChord Addon Auth الطلبات وتتحقق من عميل BitChord الرسمي، لا من User-Agent وحده.',
+        clientHead:'العميل', resultHead:'النتيجة', reasonHead:'التفاصيل',
+        clientOfficial:'تطبيق BitChord الرسمي على Android', officialResult:'مسموح',
+        officialReason:'إثبات موثوق ومدعوم من الجهاز',
+        clientScripts:'نسخ معدّلة / سكربتات / curl', scriptsReason:'لا يتوفر إثبات توقيع وعميل رسمي صالح',
+        clientRooted:'جهاز بصلاحيات root أو bootloader مفتوح',
+        rootResult:'مرفوض من خدمة التحقق', rootReason:'النظام غير موثّق أو bootloader غير مقفل',
+        clientDesktop:'أجهزة الكمبيوتر / الويب', desktopResult:'محجوب عند فرض التحقق',
+        desktopReason:'لا يمكن إثبات استخدام جهاز Android رسمي',
+        faqTitle:'الأسئلة الشائعة',
+        faq1:'لماذا تظهر رسالة Outdated addon؟',
+        faq1Copy:'تأكد من أن ملف Manifest يعلن <code>bitchordAuth: true</code> وأنه متاح عبر الإنترنت.',
+        faq2:'ماذا تعني invalid_proof؟',
+        faq2Copy:'قد لا يطابق اسم المضيف المُعدّ النطاق العام للإضافة، أو قد يكون إثبات الجهاز غير صالح.',
+        faq3:'هل يجمع الموقع بيانات شخصية؟',
+        faq3Copy:'لا نخزن عناوين IP أو بيانات User-Agent الخام. نستخدم بصمات مشفّرة لأغراض العدّ ومنع التكرار فقط.',
+        faq4:'هل روابط البث دائمة؟',
+        faq4Copy:'روابط الصوت تُوجّه مباشرة إلى MP3Quran وقد تتغير أو تنتهي صلاحيتها. لا تحتاج مشغلات الصوت إلى ترويسات BitChord.',
+        madeBy:'صُنع بواسطة', pageTitle:'Tartil — تلاوات القرآن الكريم لـ BitChord',
+        pageDescription:'Tartil هو إضافة تلاوات القرآن الكريم لـ BitChord، مدعومًا بواجهة MP3Quran v4.'
+      },
+      en: {
+        skipLink:'Skip to content', mainNavigation:'Main navigation', home:'Tartil home',
+        switchToEnglish:'Switch to English', switchToArabic:'Switch to Arabic',
+        navCompatibility:'Compatibility', eyebrow:'Addon available and protected',
+        heroTitle:'The Holy Quran<br>in the voices of many reciters',
+        heroCopy:'Listen to Quran recitations in BitChord. Explore all 114 surahs, reciters and riwayahs, with direct streaming protected by BitChord Addon Auth.',
+        copyButton:'Copy URL', copied:'Copied', copyFailed:'Copy the URL manually',
+        installSteps:'Installation steps', step1:'Open Settings', step2:'Choose Sources', step3:'Add an addon and paste the URL',
+        statusPanel:'Addon status', statusTitle:'Tartil status', live:'Live',
+        manifestLabel:'Manifest fetches', installLabel:'Verified clients', copyLabel:'Copy clicks',
+        versionLabel:'Version', authLabel:'BitChord Auth', sourceLabel:'Recitation source',
+        authEnabled:'Enabled', authDisabled:'Disabled', statusUnavailable:'Unavailable', statusUnknown:'Unknown',
+        featuresTitle:'One library, many recitations',
+        featuresCopy:'Search surahs, reciters and riwayahs with relevant results and accurate track durations.',
+        feature1Title:'Every reciter has an identity', feature1Copy:'Each reciter appears as an artist, with their riwayah, style and available surahs.',
+        feature2Title:'114 surahs', feature2Copy:'A complete index with Arabic and transliterated names, surah numbers and common search spellings.',
+        feature3Title:'Accurate durations', feature3Copy:'Every track includes its duration in seconds to improve audio matching when switching sources.',
+        qualityTitle:'Audio quality and stream links', qualityCopy:'The best available quality is offered first, with fallback options when available.',
+        qOriginal:'The best quality provided by the reciter', q64:'MP3 at approximately 64 kbps',
+        q48:'Opus at approximately 48 kbps',
+        compatTitle:'Compatibility', compatCopy:'BitChord Addon Auth verifies genuine BitChord requests instead of relying on the User-Agent alone.',
+        clientHead:'Client', resultHead:'Result', reasonHead:'Details',
+        clientOfficial:'Official BitChord for Android', officialResult:'Allowed',
+        officialReason:'Valid hardware-backed proof',
+        clientScripts:'Forks / scripts / curl', scriptsReason:'No valid signature or official client proof',
+        clientRooted:'Rooted device / unlocked bootloader',
+        rootResult:'Rejected by the auth service', rootReason:'The OS is not trusted or the bootloader is unlocked',
+        clientDesktop:'Desktop / web', desktopResult:'Blocked when enforcement is enabled',
+        desktopReason:'An official Android device cannot be verified',
+        faqTitle:'Frequently asked questions',
+        faq1:'Why does “Outdated addon” appear?',
+        faq1Copy:'Make sure the manifest declares <code>bitchordAuth: true</code> and is publicly reachable.',
+        faq2:'What does invalid_proof mean?',
+        faq2Copy:'The configured host may not match the addon’s public hostname, or the device proof may be invalid.',
+        faq3:'Does the site collect personal data?',
+        faq3Copy:'We do not store raw IP addresses or User-Agent data. Hashed identifiers are used only for counting and deduplication.',
+        faq4:'Are stream links permanent?',
+        faq4Copy:'Audio links point directly to MP3Quran and may change or expire. Audio playback does not require BitChord headers.',
+        madeBy:'Made by', pageTitle:'Tartil — Quran recitations for BitChord',
+        pageDescription:'Tartil is a Quran recitation addon for BitChord, powered by the MP3Quran v4 API.'
+      }
+    };
+
+    let cachedManifest = null;
+    let cachedStats = null;
+    let manifestUnavailable = false;
+
+    function renderStatus() {
+      if (cachedManifest) {
+        document.getElementById('addonVersion').textContent = cachedManifest.version || '—';
+        document.getElementById('authStatus').textContent = cachedManifest.bitchordAuth
+          ? currentText().authEnabled
+          : currentText().authDisabled;
+      } else if (manifestUnavailable) {
+        document.getElementById('addonVersion').textContent = currentText().statusUnavailable;
+        document.getElementById('authStatus').textContent = currentText().statusUnknown;
+      }
+      if (cachedStats) {
+        const locale = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+        document.getElementById('manifestCount').textContent = cachedStats.manifestFetches.toLocaleString(locale);
+        document.getElementById('installCount').textContent = cachedStats.verifiedInstalls.toLocaleString(locale);
+        document.getElementById('copyCount').textContent = cachedStats.copyClicks.toLocaleString(locale);
+      }
+    }
+
+    function setLanguage(language) {
+      const text = translations[language];
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+      document.title = text.pageTitle;
+      document.getElementById('pageDescription').content = text.pageDescription;
+      document.querySelectorAll('[data-i18n]').forEach((element) => {
+        element.textContent = text[element.dataset.i18n];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach((element) => {
+        element.innerHTML = text[element.dataset.i18nHtml];
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
+        element.setAttribute('aria-label', text[element.dataset.i18nAria]);
+      });
+      const toggle = document.getElementById('langToggle');
+      toggle.textContent = language === 'ar' ? 'EN' : 'AR';
+      toggle.setAttribute('aria-label', text[language === 'ar' ? 'switchToEnglish' : 'switchToArabic']);
+      renderStatus();
+    }
+
     const manifestUrl = document.getElementById('manifestUrl').textContent.trim();
     const copyButton = document.getElementById('copyManifest');
     const copyText = document.getElementById('copyText');
+    const currentText = () => translations[document.documentElement.lang];
     copyButton.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(manifestUrl);
-        copyText.textContent = document.documentElement.dir === 'rtl' ? 'تم النسخ' : 'Copied';
+        copyText.textContent = currentText().copied;
         fetch('/api/stats/copy', { method:'POST', headers:{'content-type':'application/json'} }).catch(() => {});
-        setTimeout(() => copyText.textContent = document.documentElement.dir === 'rtl' ? 'نسخ الرابط' : 'Copy URL', 1800);
+        setTimeout(() => copyText.textContent = currentText().copyButton, 1800);
       } catch (_) {
-        copyText.textContent = document.documentElement.dir === 'rtl' ? 'انسخ يدويًا' : 'Copy manually';
+        copyText.textContent = currentText().copyFailed;
       }
     });
 
@@ -381,36 +513,22 @@ export function landingHtml() {
           fetch('/api/stats', {cache:'no-store'})
         ]);
         if (manifestResult.ok) {
-          const manifest = await manifestResult.json();
-          document.getElementById('addonVersion').textContent = manifest.version || '—';
-          document.getElementById('authStatus').textContent = manifest.bitchordAuth ? 'Enabled' : 'Disabled';
+          cachedManifest = await manifestResult.json();
         } else {
-          document.getElementById('addonVersion').textContent = 'Unavailable';
-          document.getElementById('authStatus').textContent = 'Unknown';
+          manifestUnavailable = true;
         }
         if (statsResult.ok) {
-          const stats = await statsResult.json();
-          document.getElementById('manifestCount').textContent = stats.manifestFetches.toLocaleString();
-          document.getElementById('installCount').textContent = stats.verifiedInstalls.toLocaleString();
-          document.getElementById('copyCount').textContent = stats.copyClicks.toLocaleString();
+          cachedStats = await statsResult.json();
         }
+        renderStatus();
       } catch (_) {
-        document.getElementById('addonVersion').textContent = 'Unavailable';
-        document.getElementById('authStatus').textContent = 'Unknown';
+        manifestUnavailable = true;
+        renderStatus();
       }
     }
 
     document.getElementById('langToggle').addEventListener('click', () => {
-      const ltr = document.documentElement.dir === 'rtl';
-      document.documentElement.dir = ltr ? 'ltr' : 'rtl';
-      document.documentElement.lang = ltr ? 'en' : 'ar';
-      document.getElementById('langToggle').textContent = ltr ? 'AR' : 'EN';
-      document.getElementById('heroTitle').innerHTML = ltr ? 'Tartil<br>for every recitation' : 'القرآن الكريم<br>بصوت كلٍّ من القراء';
-      document.getElementById('copyText').textContent = ltr ? 'Copy URL' : 'نسخ الرابط';
-      document.getElementById('heroCopy').textContent = ltr
-        ? 'Add it to BitChord for Quran recitations from MP3Quran v4.'
-        : 'رتّل الآن داخل BitChord. 114 سورة، قراءات وطرق رواية متعددة، وبث مباشر مع BitChord Addon Auth.';
-      document.getElementById('statusTitle').textContent = ltr ? 'Tartil status' : 'حالة ترتيل';
+      setLanguage(document.documentElement.lang === 'ar' ? 'en' : 'ar');
     });
     loadStatus();
   </script>

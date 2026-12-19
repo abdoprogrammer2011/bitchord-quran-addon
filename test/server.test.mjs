@@ -11,6 +11,26 @@ test('landing page is public and includes the installation URL', async () => {
   assert.match(body, /https:\/\/bitchord-quran\.vercel\.app\/manifest\.json/);
 });
 
+test('landing page provides English translations for every major section', async () => {
+  const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/'));
+  const body = await response.text();
+  for (const phrase of [
+    'Skip to content',
+    'The Holy Quran',
+    'Installation steps',
+    'Manifest fetches',
+    'One library, many recitations',
+    'Audio quality and stream links',
+    'Compatibility',
+    'Frequently asked questions',
+    'Does the site collect personal data?',
+    'Made by'
+  ]) {
+    assert.ok(body.includes(phrase), `Missing English translation: ${phrase}`);
+  }
+  assert.match(body, /setLanguage\(document\.documentElement\.lang === 'ar' \? 'en' : 'ar'\)/);
+});
+
 test('stats endpoint is public and privacy-safe', async () => {
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/api/stats'));
   assert.equal(response.status, 200);
