@@ -3,7 +3,7 @@ import { createBitChordAuth } from '../bitchord-addon-auth.mjs';
 export const MANIFEST = {
   id: 'com.holyquran.mp3quran',
   name: 'Holy Quran - MP3Quran',
-  version: '1.9.8',
+  version: '1.9.9',
   resources: ['search', 'stream'],
   bitchordAuth: true,
   settings: [
@@ -24,6 +24,7 @@ export const MANIFEST = {
 const MP3QURAN_API = 'https://api.mp3quran.net/v4';
 const MP3QURAN_ORIGIN = 'https://api.mp3quran.net';
 const catalogueCache = new Map();
+const trackDurationCache = new Map();
 const authHosts = (process.env.BITCHORD_HOSTS || 'bitchord-quran.vercel.app')
   .split(',')
   .map((host) => host.trim().toLowerCase())
@@ -165,6 +166,43 @@ function decodeCursor(cursor) {
 
 function encodeCursor(offset) {
   return Buffer.from(String(offset), 'utf8').toString('base64url');
+}
+
+export function durationSecondsFromMs(durationMs) {
+  const value = Number(durationMs);
+  return Number.isFinite(value) && value > 0 ? Math.round(value / 1000) : 0;
+}
+
+async function hydrateTrackDurations(tracks, env) {
+  const unique = tracks.slice(0, 50);
+  await Promise.all(unique.map(async (track) => {
+    if (trackDurationCache.has(track.id)) {
+      track.duration = trackDurationCache.get(track.id);
+      return;
+    }
+    const parsed = parseTrackId(track.id);
+    if (!parsed) return;
+    try {
+      const document = await fetchMp3Quran(
+        `/recitations/${parsed.code}/surahs/${parsed.surah}`,
+        'ar',
+        env
+      );
+      const durationSeconds = durationSecondsFromMs(document?.data?.duration_ms);
+      if (durationSeconds > 0) {
+        track.duration = durationSeconds;
+        trackDurationCache.set(track.id, durationSeconds);
+      }
+    } catch (error) {
+      if (error.status !== 404) {
+        console.warn(JSON.stringify({
+          event: 'duration_lookup_failed',
+          trackId: track.id,
+          status: error.status || null
+        }));
+      }
+    }
+  }));
 }
 
 const surahSearchAliases = new Map([
@@ -466,6 +504,7 @@ async function search(request, env) {
   }
 
   const page = all ? tracks : tracks.slice(offset, offset + limit);
+  await hydrateTrackDurations(page, env);
   const nextOffset = offset + page.length;
   const links = !all && nextOffset < tracks.length
     ? { next: `${url.pathname}?q=${encodeURIComponent(query)}&locale=${locale}&limit=${limit}&quality=${encodeURIComponent(quality)}&cursor=${encodeCursor(nextOffset)}` }

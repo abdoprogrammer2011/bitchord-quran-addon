@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleRequest, MANIFEST, matchesQuery, parseTrackId } from '../src/server.mjs';
+import { handleRequest, MANIFEST, matchesQuery, parseTrackId, durationSecondsFromMs } from '../src/server.mjs';
 
 test('combined surah and reciter queries match recitation data', () => {
   const recitation = {
@@ -65,6 +65,13 @@ test('At-Tin English alias matches only At-Tin', () => {
     { number: 27, name: 'An-Naml', code: 'naml' },
     'attin'
   ), false);
+});
+
+test('MP3Quran duration milliseconds become addon seconds', () => {
+  assert.equal(durationSecondsFromMs(1000000), 1000);
+  assert.equal(durationSecondsFromMs(65000), 65);
+  assert.equal(durationSecondsFromMs(0), 0);
+  assert.equal(durationSecondsFromMs(null), 0);
 });
 
 test('all Quran surah aliases cover the full catalogue', () => {
