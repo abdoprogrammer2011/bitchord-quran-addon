@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleRequest, MANIFEST } from '../src/server.mjs';
+import { handleRequest, MANIFEST, matchesQuery } from '../src/server.mjs';
+
+test('combined surah and reciter queries match recitation data', () => {
+  const recitation = {
+    reciter: { name: 'محمود خليل الحصري', code: 'mahmoud-khalil-husary' },
+    code: 'mahmoud-khalil-husary/r1',
+    style: 'murattal',
+    riwayahs: [{ name: 'حَفْص عَن عَاصِم', code: 'hafs_an_asim', qiraah: 'asim' }]
+  };
+  const surah = { name: 'الفلق', code: 'falaq' };
+  assert.equal(matchesQuery(recitation, surah, 'سورة الفلق الشيخ محمود خليل الحصري'), true);
+});
 
 test('manifest is public and declares BitChord auth', async () => {
   process.env.BITCHORD_AUTH_MODE = 'enforce';

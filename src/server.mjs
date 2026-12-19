@@ -108,6 +108,22 @@ function normalizeText(value) {
     .trim();
 }
 
+const queryStopWords = new Set([
+  'a', 'al', 'el', 'the', 'sheikh', 'sheik',
+  'surah', 'chapter', 'سوره', 'سورة', 'الشيخ', 'شيخ'
+]);
+
+function tokenMatches(token, haystack) {
+  if (token.length < 2) return false;
+  const hayTokens = normalizeText(haystack).split(/\s+/).filter(Boolean);
+  return hayTokens.some((hayToken) =>
+    hayToken.includes(token) ||
+    token.includes(hayToken) ||
+    (token.length >= 4 && hayToken.length >= 4 &&
+      token.slice(0, 4) === hayToken.slice(0, 4))
+  );
+}
+
 function riwayahLabel(recitation) {
   const names = (recitation.riwayahs || []).map((item) => item.name).filter(Boolean);
   if (names.length) return names.join('، ');
@@ -134,9 +150,13 @@ function encodeCursor(offset) {
   return Buffer.from(String(offset), 'utf8').toString('base64url');
 }
 
-function matchesQuery(recitation, surah, query) {
+export function matchesQuery(recitation, surah, query) {
   if (!query) return true;
   const q = normalizeText(query);
+  const stopWords = new Set([...queryStopWords].map(normalizeText));
+  const meaningful = q.split(/\s+/).filter((token) =>
+    token.length >= 2 && !stopWords.has(token)
+  );
   const haystacks = [
     recitation.reciter?.name,
     recitation.reciter?.code,
@@ -146,7 +166,11 @@ function matchesQuery(recitation, surah, query) {
     surah?.code,
     ...((recitation.riwayahs || []).flatMap((item) => [item.name, item.code, item.qiraah]))
   ];
-  return haystacks.some((value) => normalizeText(value).includes(q));
+  if (haystacks.some((value) => normalizeText(value).includes(q))) return true;
+  if (meaningful.length === 0) return false;
+  return meaningful.every((token) =>
+    haystacks.some((value) => tokenMatches(token, value))
+  );
 }
 
 function parseTrackId(id) {
