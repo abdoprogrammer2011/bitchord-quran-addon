@@ -25,6 +25,16 @@ test('landing page is public and includes the installation URL', async () => {
   assert.match(body, /https:\/\/bitchord-quran\.vercel\.app\/manifest\.json/);
 });
 
+test('landing page uses the Tartil palette, display type and responsive styles', async () => {
+  const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/'));
+  const body = await response.text();
+  assert.match(body, /--bg: #081a1c;/);
+  assert.match(body, /--gold: #d9b45f;/);
+  assert.match(body, /--display: "Reem Kufi"/);
+  assert.match(body, /@media \(max-width: 640px\)/);
+  assert.match(body, /@media \(prefers-reduced-motion: no-preference\)/);
+});
+
 test('landing page provides English translations for every major section', async () => {
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/'));
   const body = await response.text();
