@@ -4,14 +4,17 @@ import { spawnSync } from 'node:child_process';
 import {
   durationSecondsFromMs,
   fetchMp3Quran,
+  fetchRecitationTimings,
   handleRequest,
   MANIFEST,
   matchesQuery,
   parseSearchQuery,
   parseTrackId,
   searchTracks,
-  selectAudioTier
+  selectAudioTier,
+  availableAudioTiers
 } from '../src/server.mjs';
+import { buildCollectionRows, resolveAudioUrl, toM3u8 } from '../scripts/export-playlists.mjs';
 
 test('landing page is public and includes the installation URL', async () => {
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/'));
@@ -32,7 +35,7 @@ test('landing page provides English translations for every major section', async
     'Manifest fetches',
     'Service status',
     'The three most recent addon releases.',
-    'Stronger BitChord protection',
+    'Collections and export',
     'One library, many recitations',
     'Audio quality and stream links',
     'Compatibility',
@@ -48,9 +51,9 @@ test('landing page provides English translations for every major section', async
   assert.doesNotMatch(body, /verifiedInstalls|Verified clients|تثبيتات موثّقة|عملاء موثّقون/);
   assert.match(body, /setLanguage\(document\.documentElement\.lang === 'ar' \? 'en' : 'ar'\)/);
   assert.equal([...body.matchAll(/class="update-card"/g)].length, 3);
-  assert.match(body, /v1\.10\.2/);
-  assert.match(body, /v1\.10\.1/);
-  assert.match(body, /v1\.10\.0/);
+  assert.match(body, /v1\.10\.5/);
+  assert.match(body, /v1\.10\.4/);
+  assert.match(body, /v1\.10\.3/);
 });
 
 test('artwork fallback is public, escaped SVG and bounded', async () => {
@@ -94,6 +97,8 @@ test('stats endpoint is public and privacy-safe', async () => {
   const response = await handleRequest(new Request('http://bitchord-quran.vercel.app/api/stats'));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.ok(Number(response.headers.get('x-response-time').replace(/ms$/, '')) >= 0);
+  assert.ok(['HIT', 'MISS'].includes(response.headers.get('x-cache')));
   const body = await response.json();
   assert.equal(typeof body.manifestFetches, 'number');
   assert.equal(typeof body.copyClicks, 'number');
@@ -227,6 +232,20 @@ test('common Arabic name parts do not match unrelated reciters', () => {
   ), false);
 });
 
+test('rare compilation labels do not block an exact surah and reciter match', () => {
+  const recitation = {
+    reciter: { name: 'عبد الباسط عبد الصمد', code: 'abdulbasit-abdulsamad' },
+    code: 'abdulbasit-abdulsamad/r1',
+    title: 'تلاوات نادرة',
+    style: 'mujawwad'
+  };
+  assert.equal(matchesQuery(
+    recitation,
+    { number: 114, name: 'الناس', code: 'nas' },
+    'سورة  الناس الشيخ عبد الباسط عبد الصمد — تلاوات نادرة'
+  ), true);
+});
+
 test('Yasser Dosari alias excludes Ashri Omran', () => {
   const yasser = {
     reciter: { name: 'ياسر الدوسري', code: 'yasser-dosari' },
@@ -249,14 +268,15 @@ test('manifest is public and declares BitChord auth', async () => {
   const etag = response.headers.get('etag');
   assert.ok(etag);
   const body = await response.json();
-  assert.equal(body.version, '1.10.2');
+  assert.equal(body.version, '1.10.5');
   assert.equal(body.bitchordAuth, true);
   assert.deepEqual(body.resources, MANIFEST.resources);
+  assert.deepEqual(body.resources, ['search', 'stream', 'catalog']);
+  assert.deepEqual(body.types, ['track', 'album', 'artist', 'playlist']);
   assert.deepEqual(body.settings[0].options, [
-    { value: 'high_original', label: 'Original (MP3 bitrate varies)' },
-    { value: 'low_mp3_64', label: 'MP3 64 kbps' },
-    { value: 'low_opus_48', label: 'Opus 48 kbps' },
-    { value: 'lossless', label: 'Lossless (FLAC only, when available)' }
+    { value: 'original', label: 'Original (best available)' },
+    { value: 'mp3_64', label: 'MP3 64 kbps' },
+    { value: 'opus_48', label: 'Opus 48 kbps' }
   ]);
   assert.equal(body.allowDownloads, true);
   const revalidated = await handleRequest(new Request(
@@ -280,6 +300,30 @@ test('stream is rejected without BitChord headers', async () => {
   assert.match(response.headers.get('www-authenticate'), /^BitChord /);
 });
 
+test('collection endpoints reject requests without BitChord auth', async () => {
+  for (const path of [
+    '/catalog/root',
+    '/album/reciter--r1--hafs--murattal',
+    '/artist/reciter',
+    '/playlist/juz%3A1',
+    '/timings/reciter%2Fr1%3A1'
+  ]) {
+    const response = await handleRequest(new Request(`http://bitchord-quran.vercel.app${path}`));
+    assert.equal(response.status, 401, path);
+    assert.match(response.headers.get('www-authenticate'), /^BitChord /, path);
+  }
+});
+
+test('OPTIONS preflight works without authentication and allows BitChord headers', async () => {
+  const response = await handleRequest(new Request('https://bitchord-quran.vercel.app/album/test', {
+    method: 'OPTIONS',
+    headers: { origin: 'https://example.test' }
+  }));
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  assert.match(response.headers.get('access-control-allow-headers'), /X-BitChord-Token/i);
+});
+
 test('malformed track ids are rejected by the stream parser', () => {
   assert.equal(parseTrackId('anything'), null);
   assert.equal(parseTrackId('recitation:115'), null);
@@ -299,6 +343,42 @@ test('forged credentials are rejected', async () => {
     }
   }));
   assert.equal(response.status, 401);
+});
+
+test('timing proxy validates filters and forwards only supported MP3Quran options', async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedUrls = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    requestedUrls.push(url);
+    return Response.json({
+      data: { surah: 25, words: [] },
+      meta: { catalogue_version: 80, locale: 'ar' }
+    });
+  };
+  try {
+    const response = await fetchRecitationTimings(new Request(
+      'https://bitchord-quran.vercel.app/timings/fixture-reciter%2Fr9%3A25?level=word&ayah=3-5&from_ms=1000&to_ms=2000&view=positions&include=alignment,audio'
+    ));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    assert.equal(requestedUrls.length, 1);
+    assert.match(requestedUrls[0].pathname, /\/recitations\/fixture-reciter\/r9\/surahs\/25\/word-timings$/);
+    assert.equal(requestedUrls[0].searchParams.get('include'), 'alignment,audio');
+    assert.equal(requestedUrls[0].searchParams.get('ayah'), '3-5');
+
+    const badRange = await fetchRecitationTimings(new Request(
+      'https://bitchord-quran.vercel.app/timings/fixture-reciter%2Fr9%3A25?level=ayah&from_ms=3000&to_ms=1000'
+    ));
+    assert.equal(badRange.status, 400);
+    const badInclude = await fetchRecitationTimings(new Request(
+      'https://bitchord-quran.vercel.app/timings/fixture-reciter%2Fr9%3A25?level=ayah&include=audio'
+    ));
+    assert.equal(badInclude.status, 400);
+    assert.equal(requestedUrls.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('search normalization recognizes surah numbers, transliterations and reciters', () => {
@@ -346,6 +426,10 @@ test('MP3Quran search returns the four reported reciter and surah matches accura
     riwayahs: [{ name: 'حفص عن عاصم', code: 'hafs_an_asim', qiraah: 'asim' }],
     audio: { files: { original: `https://server7.mp3quran.net/${code}/025.mp3` } }
   }));
+  recitations[0].audio = {
+    base: 'https://server7.mp3quran.net/saad-ghamdi/',
+    files: { original: '{surah:03d}.mp3' }
+  };
   const durations = {
     'saad-ghamdi/r1:25': 1000000,
     'mahmoud-banna/r1:25': 1031000,
@@ -354,8 +438,20 @@ test('MP3Quran search returns the four reported reciter and surah matches accura
     'mahmoud-husary/r2:18': 3000000
   };
   const fetchCount = new Map();
-  globalThis.fetch = async (input) => {
+  let sharedSearchWrites = 0;
+  globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
+    if (url.hostname === 'redis.example') {
+      const [command, key, value] = JSON.parse(options.body || '[]');
+      if (command === 'GET') return Response.json({ result: null });
+      if (command === 'SET' && key.includes(':search-v2:')) {
+        sharedSearchWrites += 1;
+        assert.ok(JSON.parse(value).value.tracks.length);
+        return Response.json({ result: 'OK' });
+      }
+      if (command === 'SET') return Response.json({ result: 'OK' });
+      throw new Error(`Unexpected Redis command: ${command}`);
+    }
     fetchCount.set(url.pathname, (fetchCount.get(url.pathname) || 0) + 1);
     if (url.pathname === '/v4/surahs') {
       return new Response(JSON.stringify({ data: surahs, links: {} }), {
@@ -377,7 +473,17 @@ test('MP3Quran search returns the four reported reciter and surah matches accura
           files: {
             original: {
               url: `https://server7.mp3quran.net/${code.replace('/', '/')}.mp3`,
-              bitrate_kbps: code.startsWith('saad-ghamdi/') ? 96 : null
+              bitrate_kbps: code.startsWith('saad-ghamdi/') ? 96 : null,
+              bytes: 1200,
+              sha256: 'a'.repeat(64)
+            },
+            mp3_64: {
+              url: `https://server7.mp3quran.net/${code.replace('/', '/')}-64.mp3`,
+              bitrate_kbps: 64
+            },
+            opus_48: {
+              url: `https://server7.mp3quran.net/${code.replace('/', '/')}.opus`,
+              bitrate_kbps: 48
             }
           }
         }
@@ -399,8 +505,22 @@ test('MP3Quran search returns the four reported reciter and surah matches accura
         `https://bitchord-quran.vercel.app/search?q=${encodeURIComponent(query)}${duration}`
       ));
       assert.equal(response.status, 200);
-      const { tracks } = await response.json();
+      assert.equal(response.headers.get('x-cache'), 'MISS');
+      assert.ok(Number(response.headers.get('x-response-time').replace(/ms$/, '')) >= 0);
+      const body = await response.json();
+      const { tracks } = body;
       assert.equal(tracks.length, 1, query);
+      assert.equal(tracks[0].type, 'track');
+      assert.equal(tracks[0].artistId, expectedId.split('/')[0]);
+      assert.ok(tracks[0].albumId);
+      assert.ok(Array.isArray(body.artists));
+      assert.ok(Array.isArray(body.albums));
+      assert.ok(Array.isArray(body.playlists));
+      assert.deepEqual(tracks[0].availableQualities.map(({ tier }) => tier), [
+        'original', 'mp3_64', 'opus_48'
+      ]);
+      assert.equal(tracks[0].sizeBytes, 1200);
+      assert.equal(tracks[0].sha256, 'a'.repeat(64));
       assert.equal(tracks[0].id, expectedId);
       assert.equal(tracks[0].duration, expectedDuration);
       assert.equal(tracks[0].durationSec, expectedDuration);
@@ -410,9 +530,55 @@ test('MP3Quran search returns the four reported reciter and surah matches accura
       assert.equal(tracks[0].audioQuality, expectedQuality);
       assert.equal(tracks[0].bitrateKbps, expectedBitrate);
       assert.ok(tracks[0].artworkURL.includes('/artwork/'));
+      if (expectedId === 'saad-ghamdi/r1:25') {
+        assert.equal(tracks[0].streamURL, 'https://server7.mp3quran.net/saad-ghamdi/025.mp3');
+      }
       assert.equal(typeof tracks[0].ayahCount, 'number');
       assert.equal(tracks[0].revelationType, 'makki');
     }
+    const detailLookupsBeforeBroadSearch = [...fetchCount.entries()]
+      .filter(([path]) => /\/v4\/recitations\/.+\/surahs\/\d+$/.test(path))
+      .reduce((total, [, count]) => total + count, 0);
+    const broadResponse = await searchTracks(new Request(
+      'https://bitchord-quran.vercel.app/search?q=سورة%20الفرقان'
+    ));
+    assert.equal((await broadResponse.json()).tracks.length, 2);
+    const detailLookupsAfterBroadSearch = [...fetchCount.entries()]
+      .filter(([path]) => /\/v4\/recitations\/.+\/surahs\/\d+$/.test(path))
+      .reduce((total, [, count]) => total + count, 0);
+    assert.equal(detailLookupsAfterBroadSearch, detailLookupsBeforeBroadSearch);
+
+    const normalizedHit = await searchTracks(new Request(
+      `https://bitchord-quran.vercel.app/search?q=${encodeURIComponent('سورة الكهف الشيخ محمود خليل الحصري')}&durationSec=2871`
+    ));
+    assert.equal(normalizedHit.headers.get('x-cache'), 'HIT');
+    assert.equal((await normalizedHit.json()).tracks[0].durationSec, 2869);
+
+    const redisEnv = {
+      UPSTASH_REDIS_REST_URL: 'https://redis.example',
+      UPSTASH_REDIS_REST_TOKEN: 'test-token'
+    };
+    const sharedSearch = new Request(
+      `https://bitchord-quran.vercel.app/search?q=${encodeURIComponent('سورة الفرقان سعد الغامدي تلاوات نادرة')}`
+    );
+    const sharedSearchMiss = await searchTracks(sharedSearch, redisEnv);
+    assert.equal(sharedSearchMiss.headers.get('x-cache'), 'MISS');
+    assert.equal((await sharedSearchMiss.json()).tracks[0].id, 'saad-ghamdi/r1:25');
+    assert.equal(sharedSearchWrites, 1);
+    assert.equal((await searchTracks(sharedSearch, redisEnv)).headers.get('x-cache'), 'HIT');
+
+    const originalNow = Date.now;
+    Date.now = () => originalNow() + 4 * 60 * 1000;
+    try {
+      const staleResponse = await searchTracks(new Request(
+        `https://bitchord-quran.vercel.app/search?q=${encodeURIComponent('سورة الكهف الشيخ محمود خليل الحصري')}&durationSec=2871`
+      ));
+      assert.equal(staleResponse.headers.get('x-cache'), 'STALE');
+      assert.equal((await staleResponse.json()).tracks[0].durationSec, 2869);
+    } finally {
+      Date.now = originalNow;
+    }
+
     const cachedCatalogCalls = [...fetchCount.entries()]
       .filter(([path]) => path === '/v4/surahs' || path === '/v4/recitations');
     assert.deepEqual(cachedCatalogCalls.map(([, count]) => count), [1, 1]);
@@ -484,18 +650,69 @@ test('search follows MP3Quran cursor links instead of stopping at the first page
 
 test('quality selection never labels an MP3 as lossless and reports available tiers only', () => {
   const files = {
-    original: { url: 'https://media.example/recitation.mp3', bitrate_kbps: 96 },
+    original: {
+      url: 'https://media.example/recitation.mp3',
+      bitrate_kbps: 96,
+      bytes: 1200,
+      sha256: 'a'.repeat(64)
+    },
     mp3_64: { url: 'https://media.example/recitation-64.mp3', bitrate_kbps: 64 },
     opus_48: { url: 'https://media.example/recitation.opus', bitrate_kbps: 48 }
   };
   assert.equal(selectAudioTier(files, 'HIGH').tier, 'original');
+  assert.equal(selectAudioTier(files, 'HIGH').sizeBytes, 1200);
+  assert.equal(selectAudioTier(files, 'HIGH').sha256, 'a'.repeat(64));
   assert.equal(selectAudioTier(files, 'LOW').tier, 'mp3_64');
   assert.equal(selectAudioTier(files, 'low_opus_48').tier, 'opus_48');
   assert.equal(selectAudioTier(files, 'opus_48').tier, 'opus_48');
   assert.equal(selectAudioTier(files, 'LOSSLESS'), null);
+  assert.deepEqual(availableAudioTiers(files).map(({ tier }) => tier), [
+    'original', 'mp3_64', 'opus_48'
+  ]);
+  assert.equal(selectAudioTier({
+    opus_48: { url: 'https://media.example/unknown.opus' }
+  }, 'opus_48').bitrateKbps, null);
   assert.equal(selectAudioTier({
     original: { url: 'https://media.example/recitation.flac' }
   }, 'LOSSLESS').format, 'flac');
+});
+
+test('exporter emits stable reciter/riwayah playlists and real HTTPS track URLs', () => {
+  const recitations = [{
+    code: 'reader/r1',
+    reciter: { code: 'reader', name: 'قارئ القرآن' },
+    riwayahs: [{ code: 'hafs', name: 'حفص عن عاصم' }],
+    style: 'murattal',
+    coverage: { surahs: [1, 2] },
+    audio: {
+      base: 'https://cdn.example.test/reader/',
+      files: { original: { url: '{surah:03d}.mp3', bitrate_kbps: 128 } }
+    }
+  }];
+  const surahs = [
+    { number: 1, name: 'الفاتحة' },
+    { number: 2, name: 'البقرة' }
+  ];
+  const collections = buildCollectionRows(recitations, surahs);
+  assert.equal(collections.length, 1);
+  assert.equal(collections[0].id, 'reader--r1--hafs--murattal');
+  assert.equal(collections[0].tracks.length, 2);
+  assert.equal(collections[0].tracks[0].streamURL, 'https://cdn.example.test/reader/001.mp3');
+  assert.match(toM3u8(collections[0]), /#EXTM3U/);
+  assert.match(toM3u8(collections[0]), /https:\/\/cdn\.example\.test\/reader\/001\.mp3/);
+});
+
+test('exporter resolves MP3Quran file templates without claiming non-existent tiers', () => {
+  const recitation = {
+    audio: {
+      files: {
+        base_url: 'https://cdn.example.test/quran',
+        original: { url: '{surah:03d}.mp3' }
+      }
+    }
+  };
+  assert.equal(resolveAudioUrl(recitation, 25), 'https://cdn.example.test/quran/025.mp3');
+  assert.equal(resolveAudioUrl({ audio: { files: {} } }, 25), null);
 });
 
 test('MP3Quran empty catalogue responses are not cached', async () => {
@@ -511,6 +728,65 @@ test('MP3Quran empty catalogue responses are not cached', async () => {
     assert.deepEqual((await fetchMp3Quran('/recitations?cache_test=empty', 'en')).data, []);
     assert.equal((await fetchMp3Quran('/recitations?cache_test=empty', 'en')).data.length, 1);
     assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('MP3Quran upstream requests abort at the configured deadline', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_input, { signal }) => new Promise((resolve, reject) => {
+    const rejectOnAbort = () => reject(signal.reason);
+    if (signal.aborted) rejectOnAbort();
+    else signal.addEventListener('abort', rejectOnAbort, { once: true });
+  });
+  try {
+    await assert.rejects(
+      fetchMp3Quran('/reciters?cache_test=timeout', 'en', {}, { timeoutMs: 20 }),
+      (error) => error.status === 504 && error.name === 'TimeoutError'
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('MP3Quran catalogues write through to the configured Redis cache', async () => {
+  const originalFetch = globalThis.fetch;
+  let upstreamCalls = 0;
+  let redisGets = 0;
+  let redisSets = 0;
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'redis.example') {
+      const [command, , value] = JSON.parse(options.body);
+      if (command === 'GET') {
+        redisGets += 1;
+        return Response.json({ result: null });
+      }
+      if (command === 'SET') {
+        redisSets += 1;
+        assert.ok(JSON.parse(value).staleUntil > Date.now());
+        return Response.json({ result: 'OK' });
+      }
+      throw new Error(`Unexpected Redis command: ${command}`);
+    }
+    upstreamCalls += 1;
+    return Response.json({ data: [{ code: 'redis-test/r1' }] }, {
+      headers: { etag: '"redis-test"' }
+    });
+  };
+  try {
+    const env = {
+      UPSTASH_REDIS_REST_URL: 'https://redis.example',
+      UPSTASH_REDIS_REST_TOKEN: 'test-token'
+    };
+    const path = `/reciters?cache_test=${crypto.randomUUID()}`;
+    assert.equal((await fetchMp3Quran(path, 'en', env)).data[0].code, 'redis-test/r1');
+    assert.equal(upstreamCalls, 1);
+    assert.equal(redisGets, 1);
+    assert.equal(redisSets, 1);
+    assert.equal((await fetchMp3Quran(path, 'en', env)).data[0].code, 'redis-test/r1');
+    assert.equal(upstreamCalls, 1);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -533,9 +809,14 @@ test('MP3Quran cache revalidates with ETag and respects Retry-After', async () =
   };
   try {
     const start = originalNow();
-    assert.equal((await fetchMp3Quran('/recitations?cache_test=etag', 'en')).data[0].code, 'etag/r1');
+    assert.equal((await fetchMp3Quran('/recitations?cache_test=etag', 'en', {})).data[0].code, 'etag/r1');
     Date.now = () => start + 16 * 60 * 1000;
-    assert.equal((await fetchMp3Quran('/recitations?cache_test=etag', 'en')).data[0].code, 'etag/r1');
+    assert.equal((await fetchMp3Quran(
+      '/recitations?cache_test=etag',
+      'en',
+      {},
+      { forceRefresh: true }
+    )).data[0].code, 'etag/r1');
     assert.equal(matchedEtag, true);
     assert.equal(calls, 2);
   } finally {
@@ -550,10 +831,12 @@ test('MP3Quran cache revalidates with ETag and respects Retry-After', async () =
       return new Response('{}', { status, headers: { 'retry-after': '30' } });
     };
     try {
+      const metrics = { upstreamMs: 0 };
       await assert.rejects(
-        fetchMp3Quran(`/recitations?cache_test=retry-${status}`, 'en'),
+        fetchMp3Quran(`/recitations?cache_test=retry-${status}`, 'en', {}, { metrics }),
         (error) => error.status === status && error.retryAfter === '30'
       );
+      assert.equal(metrics.retryAfter, '30');
       await assert.rejects(
         fetchMp3Quran(`/recitations?cache_test=retry-${status}`, 'en'),
         (error) => error.status === status && error.retryAfter === '30'
@@ -562,6 +845,31 @@ test('MP3Quran cache revalidates with ETag and respects Retry-After', async () =
     } finally {
       globalThis.fetch = originalFetch;
     }
+  }
+
+  let staleCalls = 0;
+  globalThis.fetch = async () => {
+    staleCalls += 1;
+    if (staleCalls === 1) {
+      return Response.json({ data: [{ code: 'stale-positive/r1' }] }, {
+        headers: { etag: '"stale-positive"' }
+      });
+    }
+    return new Response('{}', { status: 503, headers: { 'retry-after': '30' } });
+  };
+  try {
+    const path = `/recitations?cache_test=stale-positive-${crypto.randomUUID()}`;
+    const cachedValue = await fetchMp3Quran(path, 'en', {});
+    Date.now = () => originalNow() + 16 * 60 * 1000;
+    await assert.rejects(
+      fetchMp3Quran(path, 'en', {}, { forceRefresh: true }),
+      (error) => error.status === 503 && error.retryAfter === '30'
+    );
+    assert.equal((await fetchMp3Quran(path, 'en', {})).data[0].code, cachedValue.data[0].code);
+    assert.equal(staleCalls, 2);
+  } finally {
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
   }
 });
 

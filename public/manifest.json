@@ -1,8 +1,9 @@
 {
   "id": "com.holyquran.mp3quran",
-  "name": "Holy Quran - MP3Quran",
-  "version": "1.10.2",
-  "resources": ["search", "stream"],
+  "name": "Holy Quran - MP3Quran By Abdelrahman Mohamed",
+  "version": "1.10.5",
+  "resources": ["search", "stream", "catalog"],
+  "types": ["track", "album", "artist", "playlist"],
   "bitchordAuth": true,
   "settings": [
     {
@@ -10,12 +11,11 @@
       "type": "select",
       "label": "Audio Quality",
       "options": [
-        { "value": "high_original", "label": "Original (MP3 bitrate varies)" },
-        { "value": "low_mp3_64", "label": "MP3 64 kbps" },
-        { "value": "low_opus_48", "label": "Opus 48 kbps" },
-        { "value": "lossless", "label": "Lossless (FLAC only, when available)" }
+        { "value": "original", "label": "Original (best available)" },
+        { "value": "mp3_64", "label": "MP3 64 kbps" },
+        { "value": "opus_48", "label": "Opus 48 kbps" }
       ],
-      "default": "high_original"
+      "default": "original"
     }
   ],
   "allowDownloads": true

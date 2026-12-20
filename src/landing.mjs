@@ -409,19 +409,19 @@ export function landingHtml() {
         </div>
         <div class="updates-grid">
           <article class="update-card">
-            <div class="update-meta"><span class="update-version">v1.10.2</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
-            <h3 data-i18n="update102Title">مطابقة وجودة أدق</h3>
-            <p data-i18n="update102Copy">تحسين البحث العربي ومدد السور واختيار الجودة الفعلية دون ادعاء lossless.</p>
+            <div class="update-meta"><span class="update-version">v1.10.5</span><time datetime="2026-12-20" data-i18n="updateDate105">20 ديسمبر 2026</time></div>
+            <h3 data-i18n="update105Title">جودات الصوت ومزامنة الآيات</h3>
+            <p data-i18n="update105Copy">إظهار الجودات المتاحة فعليًا وبيانات الملفات، مع دعم توقيت الآيات والكلمات والحروف.</p>
           </article>
           <article class="update-card">
-            <div class="update-meta"><span class="update-version">v1.10.1</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
-            <h3 data-i18n="update101Title">تعزيز حماية BitChord</h3>
-            <p data-i18n="update101Copy">إزالة وضع المصادقة المرن وفرض التحقق على كل طلبات البحث والبث.</p>
+            <div class="update-meta"><span class="update-version">v1.10.4</span><time datetime="2026-12-20" data-i18n="updateDate104">20 ديسمبر 2026</time></div>
+            <h3 data-i18n="update104Title">المجموعات والتصدير</h3>
+            <p data-i18n="update104Copy">صفحات الفنانين والألبومات وقوائم التشغيل والفهرس، مع أداة لتصدير القوائم.</p>
           </article>
           <article class="update-card">
-            <div class="update-meta"><span class="update-version">v1.10.0</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
-            <h3 data-i18n="update110Title">صفحة Tartil وحماية BitChord</h3>
-            <p data-i18n="update110Copy">صفحة حالة وإحصاءات خصوصية، مع حماية البحث والبث عبر BitChord Addon Auth.</p>
+            <div class="update-meta"><span class="update-version">v1.10.3</span><time datetime="2026-12-20" data-i18n="updateDate103">20 ديسمبر 2026</time></div>
+            <h3 data-i18n="update103Title">بحث أسرع واسترجاع مرن</h3>
+            <p data-i18n="update103Copy">كاش مشترك وفهرسة أسرع مع مهلة قصيرة للـ API ومطابقة أفضل للتلاوات النادرة.</p>
           </article>
         </div>
       </div>
@@ -502,12 +502,19 @@ export function landingHtml() {
         q48:'Opus بمعدل يقارب 48 كيلوبت/ثانية',
         updatesTitle:'آخر التحديثات', updatesCopy:'أحدث ثلاثة إصدارات من الإضافة.',
         updateDate:'19 ديسمبر 2026',
+        updateDate105:'20 ديسمبر 2026',
+        update105Title:'جودات الصوت ومزامنة الآيات',
+        update105Copy:'إظهار الجودات المتاحة فعليًا وبيانات الملفات، مع دعم توقيت الآيات والكلمات والحروف.',
+        updateDate104:'21 ديسمبر 2026',
+        updateDate103:'20 ديسمبر 2026',
+        update104Title:'المجموعات والتصدير',
+        update104Copy:'صفحات الفنانين والألبومات وقوائم التشغيل والفهرس، مع أداة لتصدير القوائم.',
+        update103Title:'بحث أسرع واسترجاع مرن',
+        update103Copy:'كاش مشترك وفهرسة أسرع مع مهلة قصيرة للـ API ومطابقة أفضل للتلاوات النادرة.',
         update102Title:'مطابقة وجودة أدق',
         update102Copy:'تحسين البحث العربي ومدد السور واختيار الجودة الفعلية دون ادعاء lossless.',
         update101Title:'تعزيز حماية BitChord',
         update101Copy:'إزالة وضع المصادقة المرن وفرض التحقق على كل طلبات البحث والبث.',
-        update110Title:'صفحة Tartil وحماية BitChord',
-        update110Copy:'صفحة حالة وإحصاءات خصوصية، مع حماية البحث والبث عبر BitChord Addon Auth.',
         compatTitle:'التوافق', compatCopy:'تحمي BitChord Addon Auth الطلبات وتتحقق من عميل BitChord الرسمي، لا من User-Agent وحده.',
         clientHead:'العميل', resultHead:'النتيجة', reasonHead:'التفاصيل',
         clientOfficial:'تطبيق BitChord الرسمي على Android', officialResult:'مسموح',
@@ -558,12 +565,19 @@ export function landingHtml() {
         q48:'Opus at approximately 48 kbps',
         updatesTitle:'Latest updates', updatesCopy:'The three most recent addon releases.',
         updateDate:'December 19, 2026',
+        updateDate105:'December 20, 2026',
+        update105Title:'Audio tiers and Quran timings',
+        update105Copy:'Show the tiers and file metadata actually available, with ayah, word, and letter timing support.',
+        updateDate104:'December 21, 2026',
+        updateDate103:'December 20, 2026',
+        update104Title:'Collections and export',
+        update104Copy:'Artist, album, playlist and catalog endpoints, plus a playlist export tool.',
+        update103Title:'Faster search and resilient caching',
+        update103Copy:'Shared caches, strict API timeouts, and better matching for rare recitations.',
         update102Title:'More accurate matching and quality',
         update102Copy:'Improved Arabic reciter matching, surah durations and real audio-tier selection without false lossless claims.',
         update101Title:'Stronger BitChord protection',
         update101Copy:'Removed the permissive auth mode and require verification for every search and stream request.',
-        update110Title:'Tartil site and BitChord protection',
-        update110Copy:'Added a status page and privacy-friendly metrics, with BitChord Addon Auth protecting search and streaming.',
         compatTitle:'Compatibility', compatCopy:'BitChord Addon Auth verifies genuine BitChord requests instead of relying on the User-Agent alone.',
         clientHead:'Client', resultHead:'Result', reasonHead:'Details',
         clientOfficial:'Official BitChord for Android', officialResult:'Allowed',

@@ -1,6 +1,6 @@
 {
   "name": "bitchord-holy-quran-addon",
-  "version": "1.10.2",
+  "version": "1.10.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "export:playlists": "node scripts/export-playlists.mjs"
   }
 }
