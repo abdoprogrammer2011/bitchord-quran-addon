@@ -1,6 +1,6 @@
 import { handleRequest } from '../src/server.mjs';
 
-export default async function handler(req, res) {
+export async function handleVercelRequest(req, res) {
   const protocol = req.headers['x-forwarded-proto'] || 'https';
   const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost';
   const originalUrl = req.headers['x-vercel-original-path']
@@ -28,3 +28,5 @@ export default async function handler(req, res) {
   const body = new Uint8Array(await response.arrayBuffer());
   res.end(body);
 }
+
+export default handleVercelRequest;

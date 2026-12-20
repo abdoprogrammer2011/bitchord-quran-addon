@@ -1,6 +1,7 @@
 {
   "routes": [
-    { "src": "/manifest\\.json$", "dest": "/api/index" },
+    { "src": "/manifest\\.json$", "dest": "/api/manifest" },
+    { "src": "/artwork/.*$", "dest": "/api/index" },
     { "src": "/(.*)", "dest": "/api/index" }
   ]
 }

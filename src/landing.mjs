@@ -409,6 +409,11 @@ export function landingHtml() {
         </div>
         <div class="updates-grid">
           <article class="update-card">
+            <div class="update-meta"><span class="update-version">v1.10.2</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
+            <h3 data-i18n="update102Title">مطابقة وجودة أدق</h3>
+            <p data-i18n="update102Copy">تحسين البحث العربي ومدد السور واختيار الجودة الفعلية دون ادعاء lossless.</p>
+          </article>
+          <article class="update-card">
             <div class="update-meta"><span class="update-version">v1.10.1</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
             <h3 data-i18n="update101Title">تعزيز حماية BitChord</h3>
             <p data-i18n="update101Copy">إزالة وضع المصادقة المرن وفرض التحقق على كل طلبات البحث والبث.</p>
@@ -417,11 +422,6 @@ export function landingHtml() {
             <div class="update-meta"><span class="update-version">v1.10.0</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
             <h3 data-i18n="update110Title">صفحة Tartil وحماية BitChord</h3>
             <p data-i18n="update110Copy">صفحة حالة وإحصاءات خصوصية، مع حماية البحث والبث عبر BitChord Addon Auth.</p>
-          </article>
-          <article class="update-card">
-            <div class="update-meta"><span class="update-version">v1.9.9</span><time datetime="2026-12-19" data-i18n="updateDate">19 ديسمبر 2026</time></div>
-            <h3 data-i18n="update199Title">مدد دقيقة للتلاوات</h3>
-            <p data-i18n="update199Copy">إضافة المدد الفعلية للمقاطع لتحسين مطابقة الصوت عند تبديل المصدر.</p>
           </article>
         </div>
       </div>
@@ -502,12 +502,12 @@ export function landingHtml() {
         q48:'Opus بمعدل يقارب 48 كيلوبت/ثانية',
         updatesTitle:'آخر التحديثات', updatesCopy:'أحدث ثلاثة إصدارات من الإضافة.',
         updateDate:'19 ديسمبر 2026',
+        update102Title:'مطابقة وجودة أدق',
+        update102Copy:'تحسين البحث العربي ومدد السور واختيار الجودة الفعلية دون ادعاء lossless.',
         update101Title:'تعزيز حماية BitChord',
         update101Copy:'إزالة وضع المصادقة المرن وفرض التحقق على كل طلبات البحث والبث.',
         update110Title:'صفحة Tartil وحماية BitChord',
         update110Copy:'صفحة حالة وإحصاءات خصوصية، مع حماية البحث والبث عبر BitChord Addon Auth.',
-        update199Title:'مدد دقيقة للتلاوات',
-        update199Copy:'إضافة المدد الفعلية للمقاطع لتحسين مطابقة الصوت عند تبديل المصدر.',
         compatTitle:'التوافق', compatCopy:'تحمي BitChord Addon Auth الطلبات وتتحقق من عميل BitChord الرسمي، لا من User-Agent وحده.',
         clientHead:'العميل', resultHead:'النتيجة', reasonHead:'التفاصيل',
         clientOfficial:'تطبيق BitChord الرسمي على Android', officialResult:'مسموح',
@@ -558,12 +558,12 @@ export function landingHtml() {
         q48:'Opus at approximately 48 kbps',
         updatesTitle:'Latest updates', updatesCopy:'The three most recent addon releases.',
         updateDate:'December 19, 2026',
+        update102Title:'More accurate matching and quality',
+        update102Copy:'Improved Arabic reciter matching, surah durations and real audio-tier selection without false lossless claims.',
         update101Title:'Stronger BitChord protection',
         update101Copy:'Removed the permissive auth mode and require verification for every search and stream request.',
         update110Title:'Tartil site and BitChord protection',
         update110Copy:'Added a status page and privacy-friendly metrics, with BitChord Addon Auth protecting search and streaming.',
-        update199Title:'Accurate recitation durations',
-        update199Copy:'Added real track lengths to improve audio matching when switching sources.',
         compatTitle:'Compatibility', compatCopy:'BitChord Addon Auth verifies genuine BitChord requests instead of relying on the User-Agent alone.',
         clientHead:'Client', resultHead:'Result', reasonHead:'Details',
         clientOfficial:'Official BitChord for Android', officialResult:'Allowed',
